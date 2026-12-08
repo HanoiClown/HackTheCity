@@ -1,4 +1,4 @@
-"""Publish HackTheCity_Codex.rbxlx to Roblox via Open Cloud Places API.
+"""Publish HackTheCity.rbxlx to Roblox via Open Cloud Places API.
 
 Usage:
   py tools/publish_roblox.py --dry-run
@@ -18,13 +18,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_UNIVERSE_ID = 10771111819
 DEFAULT_PLACE_ID = 112385740887778
-PLACE_PATH = ROOT / "HackTheCity_Codex.rbxlx"
+PLACE_PATH = ROOT / "HackTheCity.rbxlx"
 MANIFEST_PATH = ROOT / "build_manifest.json"
 
 
 def verify_place(place_path: Path) -> dict:
     proc = subprocess.run(
-        [sys.executable, str(ROOT / "build_codex_rbxlx.py"), "--verify-only"],
+        [sys.executable, str(ROOT / "build_rbxlx.py"), "--verify-only"],
         cwd=str(ROOT),
         capture_output=True,
         text=True,
@@ -50,7 +50,7 @@ def verify_place(place_path: Path) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Publish HackTheCity_Codex.rbxlx to Roblox Open Cloud")
+    parser = argparse.ArgumentParser(description="Publish HackTheCity.rbxlx to Roblox Open Cloud")
     parser.add_argument("--universe-id", type=int, default=int(os.environ.get("ROBLOX_UNIVERSE_ID", DEFAULT_UNIVERSE_ID)))
     parser.add_argument("--place-id", type=int, default=int(os.environ.get("ROBLOX_PLACE_ID", DEFAULT_PLACE_ID)))
     parser.add_argument("--version-type", choices=["Published", "Saved"], default="Published")
@@ -78,7 +78,7 @@ def main() -> int:
     if not api_key:
         print(
             "ROBLOX_API_KEY is not set. Set ROBLOX_API_KEY in the environment or publish "
-            "HackTheCity_Codex.rbxlx via Roblox Studio (File -> Publish to Roblox As...).",
+            "HackTheCity.rbxlx via Roblox Studio (File -> Publish to Roblox As...).",
             file=sys.stderr,
         )
         return 2

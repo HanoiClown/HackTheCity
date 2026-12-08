@@ -2,7 +2,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 root=Path(__file__).resolve().parents[1]
-tree=ET.parse(root/'HackTheCity_Codex.rbxlx')
+tree=ET.parse(root/'HackTheCity.rbxlx')
 paths={'ModuleScript':None}
 command=['assert(game:GetService("RunService"):IsStudio() and not game:GetService("RunService"):IsRunning()); assert(game.PlaceId==112385740887778 and game.GameId==10771111819,"Wrong private test experience");']
 count=0

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLACE_ID = 112385740887778
 UNIVERSE_ID = 10771111819
 BUILD_ID = "city-expansion-20261016-r2"
-tree = ET.parse(ROOT / "HackTheCity_Codex.rbxlx")
+tree = ET.parse(ROOT / "HackTheCity.rbxlx")
 manifest = json.loads((ROOT / "build_manifest.json").read_text(encoding="utf-8"))
 sources = []
 for item in tree.getroot().iter("Item"):

@@ -1,7 +1,7 @@
 # Hack the City: Full Release v3.0 Report
 
 - **BuildId:** `full-release-v3.0-20261208`
-- **Place File:** `HackTheCity_Codex.rbxlx` (`776,005` bytes, 9 production scripts, XML roundtrip verified)
+- **Place File:** `HackTheCity.rbxlx` (`776,005` bytes, 9 production scripts, XML roundtrip verified)
 - **SHA-256:** `7b845bdcbdf8318b779108b56e2263a42ecd15afa39c2e3220c5cd42a3bd489f`
 - **Target Roblox Experience:** `UniverseId = 10771111819`, `PlaceId = 112385740887778`
 - **License:** Proprietary All Rights Reserved ([LICENSE](../LICENSE))
@@ -20,7 +20,7 @@
 | `src/8_ClientUIAndQTE.lua` | StarterPlayerScripts | LocalScript | 2,949 | analyze=0, warnings=0, compile=0 |
 | `src/9_ClientVFXAndAnimations.lua` | StarterPlayerScripts | LocalScript | 2,294 | analyze=0, warnings=0, compile=0 |
 
-All geometry, models, UI, animations, and effects are generated in code with zero external asset IDs beyond built-in `rbxasset://sounds/...` audio files. No scripts from `tests/` are embedded in `HackTheCity_Codex.rbxlx`.
+All geometry, models, UI, animations, and effects are generated in code with zero external asset IDs beyond built-in `rbxasset://sounds/...` audio files. No scripts from `tests/` are embedded in `HackTheCity.rbxlx`.
 
 ## Audit Fixes and v3.0 Systems Delivered
 
@@ -39,7 +39,7 @@ All geometry, models, UI, animations, and effects are generated in code with zer
 ## Automated and Studio Verification Evidence
 
 - **Static Analysis and Compilation (`py tools/analyze_all.py`):** 9/9 scripts passed with `0` errors and `0` warnings.
-- **Place Build and Roundtrip (`py build_codex_rbxlx.py --verify-only`):** Exact XML roundtrip and SHA-256 manifest match.
+- **Place Build and Roundtrip (`py build_rbxlx.py --verify-only`):** Exact XML roundtrip and SHA-256 manifest match.
 - **12 Pure Automated Suites (`tests/evidence/v3-pure-tests.log`):** 12/12 PASS, including `tests/run_v3_features.py` (14,483 assertions), `run_behavior.py`, `run_combat.py`, `run_expansion.py`, `run_world_expansion.py`, `run_shop_dispatch.py`, `run_receipts.py`, `run_city_visual_behavior.py`, `run_label_visibility.py`, `run_settings_dispatch.py`, `client_expansion_behavior.py`, and `client_settings_behavior.py`.
 - **Live 2-Client Roblox Studio Diagnostic (`tests/evidence/v3-studio-cli.log`):**
   - `[HTC] READY (full-release-v3.0-20261208): 3 worlds, 6 plots, 40 tycoon upgrades, 24 drones.`

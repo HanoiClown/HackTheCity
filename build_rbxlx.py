@@ -153,7 +153,7 @@ def verify(output: Path) -> dict:
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output',type=Path,default=ROOT/'HackTheCity_Codex.rbxlx')
+    parser.add_argument('--output',type=Path,default=ROOT/'HackTheCity.rbxlx')
     parser.add_argument('--skip-compile',action='store_true')
     parser.add_argument('--verify-only',action='store_true',help='Check that the current place embeds current src; do not write.')
     args = parser.parse_args()

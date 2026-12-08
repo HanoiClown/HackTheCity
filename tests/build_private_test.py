@@ -5,7 +5,7 @@ import re
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-tree = ET.parse(ROOT / 'HackTheCity_Codex.rbxlx')
+tree = ET.parse(ROOT / 'HackTheCity.rbxlx')
 root = tree.getroot()
 scripts = list(root.iter('Item'))
 by_name = {item.findtext('./Properties/string[@name="Name"]'): item for item in scripts}

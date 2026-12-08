@@ -19,7 +19,7 @@ print('[HTC MULTI TEST] Fixture installed for next local server');
 (ROOT / 'tests/inject_multiplayer_command.luau').write_text(command, encoding='utf-8')
 
 clean = '--clean' in sys.argv
-tree = ET.parse(ROOT / ('HackTheCity_Codex.rbxlx' if clean else 'tests/HackTheCity_PrivatePersistenceTest.rbxlx'))
+tree = ET.parse(ROOT / ('HackTheCity.rbxlx' if clean else 'tests/HackTheCity_PrivatePersistenceTest.rbxlx'))
 commands = ["assert(game.PlaceId == 112385740887778, 'Wrong test place');"]
 if clean:
     commands.append("for _, name in ipairs({'HTCPrivatePersistenceTest', 'HTCPrivatePersistenceDisplay'}) do local s=game:FindFirstChild(name, true); if s then s:Destroy() end end;")

@@ -5,10 +5,10 @@ HACK THE CITY: FULL RELEASE v3.0
 разрешения автора (HanoiClown).
 
 АРХИТЕКТУРА И ЗАПУСК
-Откройте HackTheCity_Codex.rbxlx в Roblox Studio и нажмите F5.
+Откройте HackTheCity.rbxlx в Roblox Studio и нажмите F5.
 В папке src лежат ровно 9 игровых скриптов Luau (1_GameConfig .. 9_ClientVFXAndAnimations).
 Все 3D-модели, интерфейс, анимации и эффекты создаются процедурно в коде без внешних
-ассетов. Диагностические скрипты из tests не включаются в HackTheCity_Codex.rbxlx.
+ассетов. Диагностические скрипты из tests не включаются в HackTheCity.rbxlx.
 Рабочая папка: HackTheCity_Codex (HackTheCity_Project не используется).
 
 НОВОВВЕДЕНИЯ ВЕРСИИ v3.0
@@ -62,8 +62,8 @@ HACK THE CITY: FULL RELEASE v3.0
 ПРОВЕРКА И СБОРКА
 Из папки HackTheCity_Codex в Windows:
   py tools/analyze_all.py
-  py build_codex_rbxlx.py
-  py build_codex_rbxlx.py --verify-only
+  py build_rbxlx.py
+  py build_rbxlx.py --verify-only
   py tests/run_v3_features.py
 
 Все 12 автоматических наборов тестов и 2-клиентский запуск в Roblox Studio (46 проверок,
