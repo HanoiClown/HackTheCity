@@ -1,0 +1,472 @@
+> local clientSource=[========[assert(game:GetService("RunService"):IsStudio() and game:GetService("RunService"):IsClient())
+local player = game:GetService("Players").LocalPlayer
+local controlFolder = game.ReplicatedStorage:WaitForChild("HTCVisualExpansion", 60)
+local control = controlFolder:WaitForChild("Control", 10)
+local function waitFor(predicate, seconds, message)
+    local deadline = os.clock() + seconds
+    repeat local value = predicate() if value then return value end task.wait(.1) until os.clock() >= deadline
+    error(message)
+end
+local function reportFailure(stage, failure)
+    warn("[HTC VISUAL EXPANSION]", stage, failure)
+    control:FireServer("Error", stage .. ": " .. tostring(failure))
+end
+local ok, failure = xpcall(function()
+    local world = workspace:WaitForChild("HackTheCity", 60)
+    local plot = waitFor(function()
+        local plots = world:FindFirstChild("Plots")
+        if not plots then return nil end
+        for _, candidate in ipairs(plots:GetChildren()) do
+            if candidate:GetAttribute("OwnerUserId") == player.UserId and candidate:FindFirstChild("Tycoon")
+                and candidate.Tycoon:FindFirstChild("IncomePanel") and candidate.Tycoon:FindFirstChild("UploadScreen", true) then return candidate end
+        end
+    end, 60, "Actual Atomic base did not finish streaming to the client")
+    local hud = player.PlayerGui:WaitForChild("HackTheCityUI", 30)
+    assert(hud, "Production UI not ready")
+    waitFor(function() return player:GetAttribute("HTCQualityReady") end, 30, "Production VFX quality registry not ready")
+    task.wait(1)
+    local ambienceOk, ambienceFailure = xpcall(function()
+        -- Temporary Studio client diagnostic. No preloading: observe sounds created by
+-- the production VFX script, so the probe cannot conceal a failed asset load.
+local RunService = game:GetService("RunService")
+assert(RunService:IsStudio() and RunService:IsClient(), "Run as a Studio LocalScript")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local effects = workspace:WaitForChild("HTCClientEffects", 10)
+assert(effects, "Production client effects were not created")
+local environment = effects:WaitForChild("CityAtmosphere", 10)
+assert(environment, "Production atmosphere was not created")
+local rain = environment:WaitForChild("RainAudio", 5):WaitForChild("Rainfall", 5)
+assert(rain and rain:IsA("Sound"), "Production rainfall Sound missing")
+local oldQuality = player:GetAttribute("HTCVisualQuality")
+local oldCalm = player:GetAttribute("HTCReducedMotion")
+local checks = 0
+local function check(condition, message)
+    checks += 1
+    assert(condition, message)
+end
+local function snapshot(name, maximumDrops, maximumPuddles, maximumCitizens, maximumCars)
+    local counts = {RainStreak = 0, WetPavement = 0, Citizen = 0, CityTaxi = 0, Parts = 0}
+    for _, item in ipairs(environment:GetDescendants()) do
+        if item:IsA("BasePart") then counts.Parts += 1 end
+        if item.Name == "RainStreak" or item.Name == "WetPavement" then counts[item.Name] += 1 end
+        if item:IsA("Model") and item.Name:match("^Citizen%d+$") then counts.Citizen += 1 end
+        if item:IsA("Model") and item.Name:match("^CityTaxi%d+$") then counts.CityTaxi += 1 end
+        if item:IsA("BasePart") then
+            check(not item.CanCollide and not item.CanTouch and not item.CanQuery,
+                "Atmosphere part must not alter gameplay: " .. item:GetFullName())
+        end
+    end
+    check(counts.RainStreak <= maximumDrops, name .. " rain budget exceeded")
+    check(counts.WetPavement <= maximumPuddles, name .. " puddle budget exceeded")
+    check(counts.Citizen <= maximumCitizens, name .. " citizen budget exceeded")
+    check(counts.CityTaxi <= maximumCars, name .. " traffic budget exceeded")
+    check((player:GetAttribute("HTCEffectPoolSize") or 0) <= 128, "Transient pool exceeded 128")
+    print("[HTC AMBIENCE]", name, "rain", counts.RainStreak, "puddles", counts.WetPavement,
+        "citizens", counts.Citizen, "cars", counts.CityTaxi, "parts", counts.Parts,
+        "weather", player:GetAttribute("HTCWeather"), "hour", player:GetAttribute("HTCCityHour"))
+end
+local ok, failure = xpcall(function()
+    player:SetAttribute("HTCVisualQuality", "Full")
+    player:SetAttribute("HTCReducedMotion", false)
+    task.wait(0.8)
+    local observed = {}
+    for _, item in ipairs(workspace:GetDescendants()) do
+        if item:IsA("Sound") and (item.Name == "Rainfall" or item.Name == "ElectricMotor" or item.Name == "ServerVentilation") then
+            table.insert(observed, item)
+        end
+    end
+    local deadline = os.clock() + 8
+    repeat
+        local pending = false
+        for _, sound in ipairs(observed) do
+            if sound.Parent and not sound.IsLoaded then pending = true break end
+        end
+        if not pending then break end
+        task.wait(0.1)
+    until os.clock() >= deadline
+    check(rain.IsLoaded and rain.TimeLength > 0, "Rainfall asset failed to load in the actual client: " .. rain.SoundId)
+    local loaded, removed = 0, 0
+    for _, sound in ipairs(observed) do
+        if sound.Parent then
+            print("[HTC SOUND]", sound.Name, sound.SoundId, "loaded", sound.IsLoaded,
+                "length", sound.TimeLength, "playing", sound.IsPlaying, "volume", sound.Volume)
+            check(sound.IsLoaded and sound.TimeLength > 0, "Ambient asset failed: " .. sound.SoundId)
+            loaded += 1
+        else removed += 1 end
+    end
+    print("[HTC SOUND] loaded", loaded, "streamed/culled before observation", removed)
+    snapshot("Full", 72, 10, 8, 4)
+    player:SetAttribute("HTCVisualQuality", "Lite")
+    task.wait(0.8)
+    snapshot("Lite", 0, 0, 2, 1)
+    player:SetAttribute("HTCVisualQuality", "Full")
+    player:SetAttribute("HTCReducedMotion", true)
+    task.wait(0.8)
+    snapshot("Reduced motion", 0, 10, 2, 1)
+end, debug.traceback)
+player:SetAttribute("HTCVisualQuality", oldQuality)
+player:SetAttribute("HTCReducedMotion", oldCalm)
+if not ok then error(failure) end
+print("[HTC AMBIENCE] PASS", checks, "actual-client assertions; preferences restored")
+
+    end, debug.traceback)
+    if ambienceOk then control:FireServer("AmbiencePass") else reportFailure("Ambience", ambienceFailure) end
+    do
+        -- Temporary client diagnostic, never shipped. Uses the actual current base,
+-- income screen and upload screen; it does not move or clone those screens.
+-- Call workspace.HTCGlassRegression.Show:Invoke(sceneNumber) in Client context.
+-- Scene names and optical conditions are printed for screenshot evidence.
+local RunService = game:GetService("RunService")
+assert(RunService:IsStudio() and RunService:IsClient(), "Run as a Studio LocalScript")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local world = workspace:WaitForChild("HackTheCity")
+local plot
+for _, candidate in ipairs(world.Plots:GetChildren()) do
+    if candidate:GetAttribute("OwnerUserId") == player.UserId then plot = candidate break end
+end
+assert(plot and plot:FindFirstChild("Tycoon"), "Choose a faction and load the actual base first")
+local structure, origin = plot.Tycoon, plot:GetAttribute("Origin")
+local income = structure:FindFirstChild("IncomePanel")
+local upload = structure.UploadStation:FindFirstChild("UploadScreen", true)
+assert(income and upload, "Both production screens must exist")
+local glazing = structure:FindFirstChild("FrontGlass", true)
+assert(glazing and glazing.Material == Enum.Material.SmoothPlastic and glazing:GetAttribute("HTCLabelTransparent"), "STALE ARTIFACT: base has not received the glazing fix")
+assert(not income.IncomeCounter.AlwaysOnTop and not upload.Screen.AlwaysOnTop, "Screens must use normal depth occlusion")
+local folder = Instance.new("Folder")
+folder.Name = "HTCGlassRegression"
+folder.Parent = workspace
+local secondPane = glazing:Clone()
+secondPane.Name = "SecondActualPane"
+secondPane.Size = Vector3.new(40, 14, 1.5)
+secondPane.CFrame = origin * CFrame.new(22, 8, -50)
+secondPane.CanCollide = false
+secondPane.Parent = folder
+local wall = Instance.new("Part")
+wall.Name = "OpaqueControl"
+wall.Size = Vector3.new(38, 12, 1)
+wall.CFrame = origin * CFrame.new(22, 7, -46)
+wall.Anchored, wall.CanCollide = true, false
+wall.Color = Color3.fromRGB(40, 50, 66)
+wall.Parent = folder
+local camera = workspace.CurrentCamera
+local oldType, oldFrame, oldFocus, oldFov = camera.CameraType, camera.CFrame, camera.Focus, camera.FieldOfView
+local oldQuality = player:GetAttribute("HTCVisualQuality")
+local hud = player.PlayerGui:FindFirstChild("HackTheCityUI")
+local oldHud = hud and hud.Enabled
+if hud then hud.Enabled = false end
+local scenes = {
+    {"FULL / FRONT / ONE PANE", "Full", false, false, Vector3.new(22, 7, -66)},
+    {"FULL / OBLIQUE / ONE PANE", "Full", false, false, Vector3.new(7, 8, -64)},
+    {"FULL / FRONT / TWO PANES", "Full", true, false, Vector3.new(22, 7, -66)},
+    {"FULL / OBLIQUE / TWO PANES", "Full", true, false, Vector3.new(7, 8, -64)},
+    {"LITE / FRONT / ONE PANE", "Lite", false, false, Vector3.new(22, 7, -66)},
+    {"LITE / OBLIQUE / TWO PANES", "Lite", true, false, Vector3.new(7, 8, -64)},
+    {"OPAQUE WALL / TEXT MUST BE HIDDEN", "Full", false, true, Vector3.new(22, 7, -66)},
+    {"BACK FACES / TEXT MUST BE HIDDEN", "Full", false, false, Vector3.new(22, 7, -17)},
+    {"UPPER FLOOR / SOLID SLAB OCCLUSION", "Full", false, false, Vector3.new(22, 32, -31)},
+}
+local show = Instance.new("BindableFunction")
+show.Name = "Show"
+show.Parent = folder
+show.OnInvoke = function(index)
+    local scene = scenes[index]
+    assert(scene, "Scene index must be 1–9")
+    secondPane.Transparency = scene[3] and glazing.Transparency or 1
+    wall.Transparency = scene[4] and 0 or 1
+    player:SetAttribute("HTCVisualQuality", scene[2])
+    local position = origin:PointToWorldSpace(scene[5])
+    local focus = origin:PointToWorldSpace(Vector3.new(22, 4.8, -31))
+    camera.CameraType = Enum.CameraType.Scriptable
+    camera.FieldOfView = 52
+    camera.CFrame = CFrame.lookAt(position, focus)
+    camera.Focus = CFrame.new(focus)
+    folder:SetAttribute("Scene", scene[1])
+    print("[HTC GLASS BASE]", index, scene[1], "incomeText", income.IncomeCounter.Display.Text, "uploadText", upload.Screen.Display.Text)
+    return scene[1]
+end
+local cleaned = false
+local function cleanup()
+    if cleaned then return end
+    cleaned = true
+    camera.CameraType, camera.CFrame, camera.Focus, camera.FieldOfView = oldType, oldFrame, oldFocus, oldFov
+    player:SetAttribute("HTCVisualQuality", oldQuality)
+    if hud then hud.Enabled = oldHud end
+    if folder.Parent then folder:Destroy() end
+end
+script.Destroying:Connect(cleanup)
+local clean = Instance.new("BindableEvent")
+clean.Name = "Cleanup"
+clean.Event:Connect(cleanup)
+clean.Parent = folder
+show:Invoke(1)
+print("[HTC GLASS BASE] READY: 9 scenes, actual production panels; invoke Show or Cleanup")
+
+    end
+    local glass = workspace:WaitForChild("HTCGlassRegression", 5)
+    local show, cleanup = glass:WaitForChild("Show"), glass:WaitForChild("Cleanup")
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "HTCVisualExpansionControls"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 1000
+    gui.Parent = player.PlayerGui
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.new(1, -20, 0, 44)
+    bar.Position = UDim2.fromOffset(10, 4)
+    bar.BackgroundTransparency = 1
+    bar.Parent = gui
+    local status = Instance.new("TextLabel")
+    status.Position = UDim2.fromOffset(10, 51)
+    status.Size = UDim2.new(1, -20, 0, 27)
+    status.BackgroundColor3 = Color3.fromRGB(15, 23, 37)
+    status.BackgroundTransparency = .12
+    status.TextColor3 = Color3.fromRGB(240, 250, 255)
+    status.Font = Enum.Font.GothamBold
+    status.TextSize = 14
+    status.Text = glass:GetAttribute("Scene")
+    status.Parent = gui
+    local names = {"1 FULL", "2 ANGLE", "3 2PANES", "4 ANGLE2", "5 LITE", "6 LITE2", "7 WALL", "8 BACK", "9 FLOOR", "CLEANUP"}
+    for index, name in ipairs(names) do
+        local button = Instance.new("TextButton")
+        button.Size = UDim2.new(.1, -4, 1, 0)
+        button.Position = UDim2.new((index - 1) / 10, 0, 0, 0)
+        button.BackgroundColor3 = index == 10 and Color3.fromRGB(226, 122, 111) or Color3.fromRGB(56, 209, 230)
+        button.TextColor3 = Color3.fromRGB(13, 22, 37)
+        button.Text, button.TextSize, button.Font = name, 12, Enum.Font.GothamBold
+        button.TextWrapped = true
+        button.Parent = bar
+        button.Activated:Connect(function()
+            if index == 10 then
+                cleanup:Fire()
+                gui:Destroy()
+                control:FireServer("Cleanup")
+            else
+                status.Text = show:Invoke(index)
+                control:FireServer("Scene", index)
+            end
+        end)
+    end
+    control.OnClientEvent:Connect(function(command)
+        if command == "Cleanup" then
+            if cleanup.Parent then cleanup:Fire() end
+            gui:Destroy()
+            control:FireServer("CleanupDone")
+        elseif type(command) == "number" then status.Text = show:Invoke(command) end
+    end)
+    control:FireServer("Ready", plot.Name)
+    print("[HTC VISUAL EXPANSION] READY / nine scenes / session kept open for 600 seconds")
+end, debug.traceback)
+if not ok then reportFailure("Client setup", failure) end]========]
+local serverSource=[========[
+assert(game:GetService("RunService"):IsStudio() and game:GetService("RunService"):IsServer())
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local started = os.clock()
+local ready, ambiencePassed, errorText = false, false, nil
+local original, player, Data, Tycoon, City, driver, folder, connection
+local restored = false
+local function restore()
+    if restored then return end
+    restored = true
+    if driver then driver:Destroy() end
+    if player and original and Data and Data.Get(player) then
+        if City then City.Cleanup(player) end
+        if Tycoon then Tycoon.Release(player) end
+        local profile = Data.Get(player)
+        table.clear(profile)
+        for key, value in pairs(original) do profile[key] = value end
+        Data.Touch(player)
+        if Tycoon and profile.Faction then Tycoon.AssignPlot(player) Tycoon.Rebuild(player) end
+    end
+end
+-- Never finish early: both success and setup errors remain inspectable.
+task.delay(600, function()
+    if folder then folder.Control:FireClient(player, "Cleanup") end
+    task.wait(.3)
+    restore()
+    game:GetService("StudioTestService"):EndTest({Success = ready and ambiencePassed and errorText == nil, Error = errorText})
+end)
+local function waitFor(predicate, seconds, message)
+    local deadline = os.clock() + seconds
+    repeat local value = predicate() if value then return value end task.wait(.1) until os.clock() >= deadline
+    error(message)
+end
+local ok, failure = xpcall(function()
+    waitFor(function() return workspace:GetAttribute("HTCServerReady") end, 90, "Production server readiness timeout")
+    Data = require(game.ServerScriptService["4_DataAndFactionManager"])
+    Tycoon = require(game.ServerScriptService["5_TycoonEngine"])
+    City = require(game.ServerScriptService["6_CityHackingAndPvP"])
+    local Config = require(ReplicatedStorage["1_GameConfig"])
+    player = waitFor(function()
+        for _, candidate in ipairs(Players:GetPlayers()) do
+            if Data.Get(candidate) and candidate:GetAttribute("SaveStatus") == "Studio session only"
+                and candidate.Character and candidate.Character:FindFirstChild("HumanoidRootPart") then return candidate end
+        end
+    end, 90, "A session-only Studio profile is required; persistent profiles are never modified")
+    original = Data.Snapshot(player)
+    City.Cleanup(player)
+    local changed, message = Data.SetFaction(player, "Offensive", true)
+    assert(changed, message)
+    assert(Data.Transact(player, "Visual fixture", function(profile)
+        profile.Coins, profile.Ram, profile.Rebirths, profile.World = 250000, 0, 3, 1
+        profile.Purchases = {}
+        for index = 1, 8 do profile.Purchases[Config.TycoonButtons[index].Id] = true end
+        return true
+    end))
+    assert(Tycoon.AssignPlot(player), "No base available")
+    Tycoon.Rebuild(player)
+    task.wait(2)
+    assert(Tycoon.TeleportHome(player, true), "Could not move avatar near the real base")
+    folder = Instance.new("Folder")
+    folder.Name = "HTCVisualExpansion"
+    folder:SetAttribute("TemporaryStudioFixture", true)
+    folder:SetAttribute("BuildId", Config.BuildId)
+    folder.Parent = ReplicatedStorage
+    local control = Instance.new("RemoteEvent")
+    control.Name = "Control"
+    control.Parent = folder
+    connection = control.OnServerEvent:Connect(function(sender, command, detail)
+        if sender ~= player then return end
+        if command == "Ready" then
+            ready = true folder:SetAttribute("Ready", true)
+            print("[HTC VISUAL EXPANSION] READY", Config.BuildId, detail, "elapsed", os.clock() - started)
+        elseif command == "AmbiencePass" then ambiencePassed = true folder:SetAttribute("AmbiencePassed", true)
+        elseif command == "Error" then errorText = tostring(detail) folder:SetAttribute("Error", errorText) warn(errorText)
+        elseif command == "Scene" then folder:SetAttribute("Scene", detail)
+        elseif command == "Cleanup" then restore() end
+    end)
+    driver = script:WaitForChild("VisualDriver"):Clone()
+    driver.Parent = player:WaitForChild("PlayerGui")
+    driver.Disabled = false
+end, debug.traceback)
+if not ok then errorText = tostring(failure) warn("[HTC VISUAL EXPANSION] SETUP ERROR", errorText) end
+script.Destroying:Connect(function()
+    restore()
+    if connection then connection:Disconnect() end
+    if folder then folder:Destroy() end
+end)
+]========]
+if game == nil then
+    assert(loadstring(clientSource, "VisualDriver"))
+    assert(loadstring(serverSource, "HTCVisualExpansionDiagnostic"))
+    print("[HTC VISUAL EXPANSION] EMBEDDED SYNTAX PASS")
+    return
+end
+assert(game:GetService("RunService"):IsStudio(), "Studio-only temporary diagnostic")
+assert(not game.ServerScriptService:FindFirstChild("HTCVisualExpansionDiagnostic"), "Visual fixture already injected")
+local fixture=Instance.new("Script")
+fixture.Name="HTCVisualExpansionDiagnostic"
+fixture.Disabled=true
+fixture.Source=serverSource
+local driver=Instance.new("LocalScript")
+driver.Name="VisualDriver"
+driver.Disabled=true
+driver.Source=clientSource
+driver.Parent=fixture
+fixture.Parent=game.ServerScriptService
+fixture.Disabled=false
+local result=game:GetService("StudioTestService"):ExecutePlayModeAsync("HTC-visual-expansion")
+print("[HTC VISUAL EXPANSION] DISPATCH",result)
+if result ~= nil then fixture:Destroy() end
+
+[HTC VISUAL EXPANSION] DISPATCH nil
+[HackTheCity] Three islands ready: 122 hackable points, 38 buildings, 6 plots.
+[HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+[HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[HTC SOUND] ServerVentilation rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.006000000052154064
+[HTC SOUND] ServerVentilation rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.006000000052154064
+[HTC SOUND] Rainfall rbxasset://sounds/action_swim.mp3 loaded true length 4.884897959183673 playing true volume 0
+[HTC SOUND] ElectricMotor rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.012500000186264515
+[HTC SOUND] ElectricMotor rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.012500000186264515
+[HTC SOUND] ElectricMotor rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.012500000186264515
+[HTC SOUND] ElectricMotor rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.012500000186264515
+[HTC SOUND] loaded 7 streamed/culled before observation 0
+[HTC AMBIENCE] Full rain 0 puddles 10 citizens 8 cars 4 parts 131 weather Clear hour 5.7
+[HTC AMBIENCE] Lite rain 0 puddles 0 citizens 2 cars 1 parts 31 weather Clear hour 5.7
+[HTC AMBIENCE] Re

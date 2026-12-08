@@ -1,0 +1,5 @@
+2026-10-16T09:33:39.358Z,16.358042,0f78,6,Info [FLog::CreatorOutput] [HTC SETTINGS CLIENT] PASS 13 checks; real settings buttons and authoritative attributes
+2026-10-16T09:33:39.975Z,16.975874,4ea4,6,Info [FLog::CreatorOutput] [HTC SETTINGS] PASS 13 client checks, server isolation, faction reset retention
+2026-10-16T09:33:39.976Z,16.976875,4ea4,6,Info [FLog::CreatorOutput] [HTC GLASS LABEL] plot Plot1 floors 3 panes 14 front/side/floor rays PASS
+2026-10-16T09:33:39.976Z,16.976875,4ea4,6,Info [FLog::CreatorOutput] [HTC GLASS LABEL] PASS 1 plots 14 panes 11 screens 283 assertions
+2026-10-16T09:33:39.976Z,16.976875,4ea4,6,Info [FLog::CreatorOutput] [HTC CLI TEST RESULT] true nil

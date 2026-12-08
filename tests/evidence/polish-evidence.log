@@ -1,0 +1,13 @@
+2026-10-15T21:05:12.186Z,108.186142,27bc,6,Info [FLog::CreatorOutput] [HackTheCity] Three islands ready: 122 hackable points, 38 buildings, 6 plots.
+2026-10-15T21:05:12.367Z,108.367538,2ae8,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-15T21:05:12.434Z,108.434502,1674,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+2026-10-15T21:12:51.490Z,567.490234,27bc,6,Info [FLog::CreatorOutput] [HackTheCity] Three islands ready: 122 hackable points, 38 buildings, 6 plots.
+2026-10-15T21:12:51.669Z,567.669678,219c,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-15T21:12:51.713Z,567.713989,53c4,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+2026-10-15T21:14:35.745Z,671.745789,39c4,6,Info [FLog::CreatorOutput] [HTC UI SCROLL] false true 0, 0.745391846 349, 1464 345, 485 true
+2026-10-15T21:14:57.546Z,693.546326,1674,6,Info [FLog::CreatorOutput] [HTC UI SCROLL] Enabled active touch input
+2026-10-15T21:16:19.826Z,775.826294,1674,6,Info [FLog::CreatorOutput] [HTC UI SCROLL] virtual VirtualInput
+2026-10-15T21:16:21.441Z,777.441223,27bc,6,Info [FLog::CreatorOutput] [HTC UI SCROLL] after 0, 305.460541
+2026-10-15T21:17:01.255Z,817.255249,219c,6,Info [FLog::CreatorOutput] [HTC UI SCROLL] DEFAULT after false 0, 304.129211
+2026-10-15T21:19:10.801Z,946.801270,39c4,6,Info [FLog::CreatorOutput] [HTC TEST] Physical conveyor paid 12 BitCash
+2026-10-15T21:19:27.839Z,963.839966,1074,6,Info [FLog::CreatorOutput] [HTC TEST] PASS server smoke: world, conveyor, upgrade, passive income, upload, shops, capsule, equip, hard reset

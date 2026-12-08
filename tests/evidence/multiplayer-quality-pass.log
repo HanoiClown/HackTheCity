@@ -1,0 +1,21 @@
+2026-10-16T06:38:49.291Z,23.291130,0a08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Clear real downtown road selected at 0, 3.619999885559082, -95
+2026-10-16T06:38:49.298Z,23.298170,0a08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Two real clients ready: attacker Player1 uid=-1; victim Player2 uid=-2
+2026-10-16T06:38:50.549Z,24.549723,1544,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Both clients observed correct RAM/faction attributes, State updates, Attack VFX and Stun VFX
+2026-10-16T06:38:51.616Z,25.616608,1544,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Immediate 8-second attacker cooldown rejected: Weapon cooling down: 7s.
+2026-10-16T06:38:57.598Z,31.598570,0a08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Attacker cooldown before 8-second expiry rejected: Weapon cooling down: 1s.
+2026-10-16T06:38:58.781Z,32.781895,0a08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Actual hit: 350/650 MB conserved; stun restored after 2.567s; attacker could hit again after 8s
+2026-10-16T06:38:59.332Z,33.332920,277c,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Independent victim stun immunity rejected: This player is temporarily immune to another stun.
+2026-10-16T06:39:06.216Z,40.216427,1544,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Victim immunity before 8-second expiry rejected: This player is temporarily immune to another stun.
+2026-10-16T06:39:07.364Z,41.364433,1544,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Victim immunity rejected attacks independently, then accepted an attack after its real 8-second deadline
+2026-10-16T06:39:08.232Z,42.232037,4f08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Full 64/64 MB attacker stole 0; victim retained 1000 MB
+2026-10-16T06:39:09.149Z,43.149384,1544,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Partial 60/64 MB attacker stole exactly 4; victim retained 996 MB
+2026-10-16T06:39:10.465Z,44.465481,0a08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Out-of-range attack rejected: Move closer to your target.
+2026-10-16T06:39:11.398Z,45.398304,4f08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Line-of-sight obstruction rejected: Your target is behind cover.
+2026-10-16T06:39:12.314Z,46.314384,1544,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Self attack rejected: Choose an opposing player in the city.
+2026-10-16T06:39:13.231Z,47.231068,4f08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Same-faction attack rejected: Your weapon only affects the opposing faction.
+2026-10-16T06:39:14.514Z,48.514992,277c,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Attacking from a safe zone rejected: Safe zones protect everyone from combat.
+2026-10-16T06:39:15.782Z,49.782501,0a08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Attacking a player in a safe zone rejected: Safe zones protect everyone from combat.
+2026-10-16T06:39:15.782Z,49.782501,0a08,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Capacity, range, real LOS wall, self, faction and both safe-zone directions validated through real client Action calls
+2026-10-16T06:39:16.019Z,50.019794,277c,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Removed diagnostic client/control/wall instances and restored two fresh opposing starter profiles
+2026-10-16T06:39:16.019Z,50.019794,277c,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] PASS 165 assertions: two real clients, 35% conserved theft, 2.5s movement stun/restoration, 8s cooldown/immunity, replication/VFX, capacity, faction, safe zones, range and LOS
+2026-10-16T06:39:16.019Z,50.019794,277c,6,Info [FLog::CreatorOutput] [HTC CLI TEST RESULT] true nil

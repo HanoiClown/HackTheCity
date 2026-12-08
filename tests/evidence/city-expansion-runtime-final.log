@@ -1,0 +1,128 @@
+City expansion r2 — successful real Studio diagnostics
+UTC timestamps retained. Test instances are not in the production artifact.
+
+Actual ambience and glass viewpoints
+Source: 0.743.0.7431133_20261016T111253Z_Studio_488E9_last.log
+    warn("[HTC VISUAL EXPANSION]", stage, failure)
+2026-10-16T11:12:59.422Z,6.422744,5a08,6,Info [FLog::CreatorOutput] [HTC VISUAL EXPANSION] DISPATCH nil
+2026-10-16T11:13:00.912Z,7.912332,3060,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-16T11:13:00.990Z,7.990824,1560,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+2026-10-16T11:13:06.096Z,13.096274,5d50,6,Info [FLog::CreatorOutput] [HTC SOUND] ServerVentilation rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.006000000052154064
+2026-10-16T11:13:06.097Z,13.097269,5d50,6,Info [FLog::CreatorOutput] [HTC SOUND] ServerVentilation rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.006000000052154064
+2026-10-16T11:13:06.097Z,13.097269,5d50,6,Info [FLog::CreatorOutput] [HTC SOUND] Rainfall rbxasset://sounds/action_swim.mp3 loaded true length 4.884897959183673 playing true volume 0
+2026-10-16T11:13:06.097Z,13.097269,5d50,6,Info [FLog::CreatorOutput] [HTC SOUND] ElectricMotor rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.012500000186264515
+2026-10-16T11:13:06.097Z,13.097269,5d50,6,Info [FLog::CreatorOutput] [HTC SOUND] ElectricMotor rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.012500000186264515
+2026-10-16T11:13:06.097Z,13.097269,5d50,6,Info [FLog::CreatorOutput] [HTC SOUND] ElectricMotor rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.012500000186264515
+2026-10-16T11:13:06.097Z,13.097269,5d50,6,Info [FLog::CreatorOutput] [HTC SOUND] ElectricMotor rbxasset://sounds/action_falling.ogg loaded true length 10 playing true volume 0.012500000186264515
+2026-10-16T11:13:06.097Z,13.097269,5d50,6,Info [FLog::CreatorOutput] [HTC SOUND] loaded 7 streamed/culled before observation 0
+2026-10-16T11:13:06.097Z,13.097269,5d50,6,Info [FLog::CreatorOutput] [HTC AMBIENCE] Full rain 0 puddles 10 citizens 8 cars 4 parts 131 weather Clear hour 5.7
+2026-10-16T11:13:06.913Z,13.913548,5e10,6,Info [FLog::CreatorOutput] [HTC AMBIENCE] Lite rain 0 puddles 0 citizens 2 cars 1 parts 31 weather Clear hour 5.7
+2026-10-16T11:13:07.729Z,14.729993,50cc,6,Info [FLog::CreatorOutput] [HTC AMBIENCE] Reduced motion rain 0 puddles 10 citizens 2 cars 1 parts 41 weather Clear hour 5.7
+2026-10-16T11:13:07.729Z,14.729993,50cc,6,Info [FLog::CreatorOutput] [HTC AMBIENCE] PASS 226 actual-client assertions; preferences restored
+2026-10-16T11:13:07.730Z,14.730994,50cc,6,Info [FLog::CreatorOutput] [HTC GLASS BASE] 1 FULL / FRONT / ONE PANE incomeText PASSIVE INCOME
+2026-10-16T11:13:07.730Z,14.730994,50cc,6,Info [FLog::CreatorOutput] [HTC GLASS BASE] READY: 9 scenes, actual production panels; invoke Show or Cleanup
+2026-10-16T11:13:07.730Z,14.730994,50cc,6,Info [FLog::CreatorOutput] [HTC VISUAL EXPANSION] READY / nine scenes / session kept open for 600 seconds
+2026-10-16T11:13:07.746Z,14.746009,2604,6,Info [FLog::CreatorOutput] [HTC VISUAL EXPANSION] READY city-expansion-20261016 Plot1 elapsed 7.217989999997371
+2026-10-16T11:15:21.194Z,148.194214,588c,6,Info [FLog::CreatorOutput] [HTC GLASS BASE] 4 FULL / OBLIQUE / TWO PANES incomeText PASSIVE INCOME
+2026-10-16T11:15:29.543Z,156.543442,588c,6,Info [FLog::CreatorOutput] [HTC GLASS BASE] 6 LITE / OBLIQUE / TWO PANES incomeText PASSIVE INCOME
+2026-10-16T11:15:55.424Z,182.424377,588c,6,Info [FLog::CreatorOutput] [HTC GLASS BASE] 7 OPAQUE WALL / TEXT MUST BE HIDDEN incomeText PASSIVE INCOME
+
+Actual interface
+Source: 0.743.0.7431133_20261016T112037Z_Studio_F5A9D_last.log
+2026-10-16T11:20:43.909Z,6.909816,257c,6,Info [FLog::CreatorOutput] [HTC CLIENT EXPANSION CLI DISPATCH] nil
+2026-10-16T11:20:44.796Z,7.796133,3d4c,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-16T11:20:44.831Z,7.831308,3d4c,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+2026-10-16T11:21:33.308Z,56.308861,3d4c,6,Info [FLog::CreatorOutput] [HTC CLIENT EXPANSION RUNTIME] PASS 320 checks; real controls, server transactions, bounded desktop/portrait/landscape layout, controller binding contract, practice and photo exit
+2026-10-16T11:21:33.426Z,56.426590,4c50,6,Info [FLog::CreatorOutput] [HTC CLIENT EXPANSION FIXTURE] PASS 320 client assertions; zero practice remote input or loot
+2026-10-16T11:21:33.427Z,56.427589,4c50,6,Info [FLog::CreatorOutput] [HTC CLIENT EXPANSION CLI RESULT] true nil
+
+Actual two-client activities, catalogue and paid decor
+Source: 0.743.0.7431133_20261016T112704Z_Studio_8BB62_last.log
+2026-10-16T11:27:10.199Z,6.199648,5d24,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-16T11:27:10.239Z,6.239229,5d24,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+2026-10-16T11:27:20.100Z,16.100321,1d8c,6,Info [FLog::CreatorOutput] [HTC ACTIVITY GEOMETRY] PASS 173 assertions
+2026-10-16T11:27:20.117Z,16.117298,5328,6,Info [FLog::CreatorOutput] [HTC CATALOG] Tip5 3718936466 Support the City - 5 5 IsForSale=true
+2026-10-16T11:27:20.233Z,16.233683,5328,6,Info [FLog::CreatorOutput] [HTC CATALOG] Tip10 3718936534 Support the City - 10 10 IsForSale=true
+2026-10-16T11:27:20.350Z,16.350948,5328,6,Info [FLog::CreatorOutput] [HTC CATALOG] Tip25 3718936557 Support the City - 25 25 IsForSale=true
+2026-10-16T11:27:20.488Z,16.488625,24e0,6,Info [FLog::CreatorOutput] [HTC CATALOG] Tip49 3718936566 Support the City - 49 49 IsForSale=true
+2026-10-16T11:27:20.635Z,16.635494,1d8c,6,Info [FLog::CreatorOutput] [HTC CATALOG] Tip99 3718936572 Support the City - 99 99 IsForSale=true
+2026-10-16T11:27:20.767Z,16.767469,5328,6,Info [FLog::CreatorOutput] [HTC CATALOG] CyanTrail 3718936602 Cyan Signal Trail 19 IsForSale=true
+2026-10-16T11:27:20.913Z,16.913296,1d8c,6,Info [FLog::CreatorOutput] [HTC CATALOG] SunsetTrail 3718936608 Sunset Signal Trail 29 IsForSale=true
+2026-10-16T11:27:21.034Z,17.034525,5328,6,Info [FLog::CreatorOutput] [HTC CATALOG] AuroraTrail 3718936622 Aurora Signal Trail 49 IsForSale=true
+2026-10-16T11:27:21.151Z,17.151829,1d8c,6,Info [FLog::CreatorOutput] [HTC CATALOG] GoldTitle 3718936679 Golden City Supporter Title 39 IsForSale=true
+2026-10-16T11:27:21.301Z,17.301374,5328,6,Info [FLog::CreatorOutput] [HTC CATALOG] NeonDecor 3718936686 Neon Base Decor 49 IsForSale=true
+2026-10-16T11:27:21.417Z,17.417686,5328,6,Info [FLog::CreatorOutput] [HTC CATALOG] UploadBoost 3718936692 Upload Boost - 15 Minutes 19 IsForSale=true
+2026-10-16T11:27:21.551Z,17.551432,5328,6,Info [FLog::CreatorOutput] [HTC CATALOG] IncomeBoost 3718936696 Income Boost - 15 Minutes 29 IsForSale=true
+2026-10-16T11:27:21.669Z,17.669226,1d8c,6,Info [FLog::CreatorOutput] [HTC CATALOG PASS] 90 assertions; actual Marketplace metadata; no purchase or prompt
+2026-10-16T11:27:21.718Z,17.718287,1d8c,6,Info [FLog::CreatorOutput] [HTC PAID DECOR PASS] 132 assertions; staged Studio ownership restored; no paid transaction
+2026-10-16T11:28:05.900Z,61.900749,5328,6,Info [FLog::CreatorOutput] [HTC EXPANSION] PASS 114 assertions; two real clients, inventory, insurance, cooperative heist, arena telegraph/dodge, guards, cleanup
+2026-10-16T11:28:05.900Z,61.900749,5328,6,Info [FLog::CreatorOutput] [HTC CLI TEST RESULT] true nil
+
+Actual cosmetics and photo camera
+Source: 0.743.0.7431133_20261016T113341Z_Studio_EA53C_last.log
+2026-10-16T11:33:48.615Z,7.615606,1448,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX CLI DISPATCH] nil
+2026-10-16T11:33:49.600Z,8.600759,5c9c,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-16T11:33:49.629Z,8.629399,5c9c,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+2026-10-16T11:33:53.054Z,12.054226,5998,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] startup readiness and current modal
+2026-10-16T11:33:53.802Z,12.802422,3694,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX CLICK] Players.Hanoi_Clown.PlayerGui.HackTheCityUI.Root.MenuVeil.Menu.TextButton X 866.599976, 52.3999939 44, 44
+2026-10-16T11:33:54.202Z,13.202947,3f3c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] server entitlement selection and avatar attachments
+2026-10-16T11:33:55.219Z,14.219303,5c9c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] Full trail during actual keyboard movement
+2026-10-16T11:33:55.220Z,14.220300,5c9c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX TRAIL] before input expected=true enabled=false quality=Full reduced=false mode=nil photo=false distance=19.31 velocity=(0.00,0.00,0.00) horizontal=0.00
+2026-10-16T11:33:55.486Z,14.486459,3694,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX TRAIL] first stable sample expected=true enabled=true quality=Full reduced=false mode=nil photo=false distance=19.72 velocity=(18.00,0.00,0.00) horizontal=18.00
+2026-10-16T11:33:55.568Z,14.568439,58cc,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX TRAIL] after sustained sampling expected=true enabled=true quality=Full reduced=false mode=nil photo=false distance=20.08 velocity=(18.00,0.00,0.00) horizontal=18.00
+2026-10-16T11:33:55.569Z,14.569440,58cc,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] Lite and Reduced Motion suppress trail
+2026-10-16T11:33:56.151Z,15.151649,1448,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX TRAIL] before input expected=false enabled=false quality=Lite reduced=false mode=nil photo=false distance=19.31 velocity=(-0.00,0.00,0.00) horizontal=0.00
+2026-10-16T11:33:56.418Z,15.418728,3694,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX TRAIL] first stable sample expected=false enabled=false quality=Lite reduced=false mode=nil photo=false distance=19.73 velocity=(18.00,0.00,0.00) horizontal=18.00
+2026-10-16T11:33:56.502Z,15.502933,5998,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX TRAIL] after sustained sampling expected=false enabled=false quality=Lite reduced=false mode=nil photo=false distance=20.09 velocity=(18.00,0.00,0.00) horizontal=18.00
+2026-10-16T11:33:57.085Z,16.085760,3f3c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX TRAIL] before input expected=false enabled=false quality=Full reduced=true mode=nil photo=false distance=19.31 velocity=(-0.00,0.00,0.00) horizontal=0.00
+2026-10-16T11:33:57.352Z,16.352623,58cc,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX TRAIL] first stable sample expected=false enabled=false quality=Full reduced=true mode=nil photo=false distance=19.73 velocity=(18.00,0.00,0.00) horizontal=18.00
+2026-10-16T11:33:57.435Z,16.435139,3f3c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX TRAIL] after sustained sampling expected=false enabled=false quality=Full reduced=true mode=nil photo=false distance=20.09 velocity=(18.00,0.00,0.00) horizontal=18.00
+2026-10-16T11:33:57.986Z,16.986807,3f3c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] replace remove and re-equip cosmetics without attachment leaks
+2026-10-16T11:33:59.285Z,18.285419,5998,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] late custom navigation target and label
+2026-10-16T11:33:59.470Z,18.470634,3f3c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] saved palette Deuteranopia
+2026-10-16T11:34:00.618Z,19.618437,3f3c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] saved palette Protanopia
+2026-10-16T11:34:01.735Z,20.735014,5998,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] saved palette Tritanopia
+2026-10-16T11:34:02.836Z,21.836412,58cc,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] late world-return fallback after portal stream-out
+2026-10-16T11:34:03.785Z,22.785809,5e70,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] bounded effect pool cycle 1
+2026-10-16T11:34:05.052Z,24.052839,5988,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX POOL] 1 240 36 128
+2026-10-16T11:34:05.052Z,24.052839,5988,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] bounded effect pool cycle 2
+2026-10-16T11:34:06.336Z,25.336754,5988,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX POOL] 2 240 36 16
+2026-10-16T11:34:06.336Z,25.336754,5988,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] photo camera actual keyboard movement and P exit
+2026-10-16T11:34:06.418Z,25.418215,5c9c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX CAMERA] entry requestedFov=63 storedFov=63.000003815 subject=Workspace.Hanoi_Clown.Humanoid [engine debug id unavailable] humanoid=Workspace.Hanoi_Clown.Humanoid [engine debug id unavailable]
+2026-10-16T11:34:06.752Z,25.752161,5c9c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX CAMERA] exit actualFov=63.000003815 storedFov=63.000003815 delta=0.000000000 subject=Workspace.Hanoi_Clown.Humanoid [engine debug id unavailable] expected=Workspace.Hanoi_Clown.Humanoid [engine debug id unavailable] exactSubject=true
+2026-10-16T11:34:06.753Z,25.753159,5c9c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] persistent photo exit button
+2026-10-16T11:34:06.885Z,25.885509,588c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX CLICK] Players.Hanoi_Clown.PlayerGui.HTCPhotoControls.Frame.ExitPhotoMode EXIT PHOTO  /  P 495.600006, 556.799988 218, 48
+2026-10-16T11:34:07.285Z,26.285004,5998,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX PHASE] photo automatic unsafe exit and unsafe entry rejection
+2026-10-16T11:34:07.452Z,26.452740,5c9c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX RUNTIME] PASS 223 checks; staged entitlements, real selection, trails/title, quality, palette, late nav, bounded pooling, actual keyboard/button photo exit
+2026-10-16T11:34:07.452Z,26.452740,5c9c,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX LIMIT] Focus loss and physical gamepad disconnect are read-only reviewed; public VirtualInput does not inject those lifecycle events.
+2026-10-16T11:34:07.485Z,26.485853,58cc,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX FIXTURE] PASS 223 client assertions; zero receipts/purchases; profile restored
+2026-10-16T11:34:07.485Z,26.485853,58cc,6,Info [FLog::CreatorOutput] [HTC CLIENT VFX CLI RESULT] true nil
+
+Actual two-client city combat
+Source: 0.743.0.7431133_20261016T113455Z_Studio_3FD15_last.log
+2026-10-16T11:35:00.896Z,5.896714,56f8,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-16T11:35:00.922Z,5.922066,56f8,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+2026-10-16T11:35:10.288Z,15.288300,5204,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Clear real downtown road selected at 0, 3.619999885559082, -95
+2026-10-16T11:35:10.288Z,15.288300,5204,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Two real clients ready: attacker Player1 uid=-1; victim Player2 uid=-2
+2026-10-16T11:35:11.972Z,16.972187,56f8,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Both clients observed correct RAM/faction attributes, State updates, Attack VFX and Stun VFX
+2026-10-16T11:35:12.973Z,17.973562,56f8,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Immediate 8-second attacker cooldown rejected: Weapon cooling down: 7s.
+2026-10-16T11:35:19.005Z,24.005598,56f8,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Attacker cooldown before 8-second expiry rejected: Weapon cooling down: 1s.
+2026-10-16T11:35:20.638Z,25.638281,56f8,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Actual hit: 350/650 MB conserved; stun restored after 2.550s; attacker could hit again after 8s
+2026-10-16T11:35:21.137Z,26.137724,5f54,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Independent victim stun immunity rejected: This player is temporarily immune to another stun.
+2026-10-16T11:35:28.138Z,33.138008,5fb8,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Victim immunity before 8-second expiry rejected: This player is temporarily immune to another stun.
+2026-10-16T11:35:29.720Z,34.720737,5204,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Victim immunity rejected attacks independently, then accepted an attack after its real 8-second deadline
+2026-10-16T11:35:31.038Z,36.038498,5c7c,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Full 64/64 MB attacker stole 0; victim retained 1000 MB
+2026-10-16T11:35:32.355Z,37.355373,5204,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Partial 60/64 MB attacker stole exactly 4; victim retained 996 MB
+2026-10-16T11:35:33.637Z,38.637436,5c7c,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Out-of-range attack rejected: Move closer to your target.
+2026-10-16T11:35:34.487Z,39.487133,56f8,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Line-of-sight obstruction rejected: Your target is behind cover.
+2026-10-16T11:35:35.355Z,40.355541,5204,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Self attack rejected: Choose an opposing player in the city.
+2026-10-16T11:35:36.239Z,41.239239,56f8,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Same-faction attack rejected: Your weapon only affects the opposing faction.
+2026-10-16T11:35:37.487Z,42.487015,5204,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Attacking from a safe zone rejected: Safe zones protect everyone from combat.
+2026-10-16T11:35:38.722Z,43.722740,5c7c,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Attacking a player in a safe zone rejected: Safe zones protect everyone from combat.
+2026-10-16T11:35:38.722Z,43.722740,5c7c,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Capacity, range, real LOS wall, self, faction and both safe-zone directions validated through real client Action calls
+2026-10-16T11:35:40.654Z,45.654106,5204,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Actual victim client dodged the delayed city hit; no RAM/stun, both clients saw warning/dodge, both cooldowns enforced
+2026-10-16T11:35:46.570Z,51.570297,56f8,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Real delayed attacks rechecked changed cover/range; cleanup cancelled pending damage and restored an active stun
+2026-10-16T11:35:46.887Z,51.887177,5c48,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] Removed diagnostic client/control/wall instances and restored two fresh opposing starter profiles
+2026-10-16T11:35:46.887Z,51.887177,5c48,6,Info [FLog::CreatorOutput] [HTC MULTI TEST] PASS 239 assertions: two real clients, delayed city attacks/dodge, 35% conserved theft, 2.5s movement stun/restoration, 8s cooldown/immunity, replication/VFX, capacity, faction, safe zones, dynamic range/LOS and lifecycle cancellation
+2026-10-16T11:35:46.887Z,51.887177,5c48,6,Info [FLog::CreatorOutput] [HTC CLI TEST RESULT] true nil
+

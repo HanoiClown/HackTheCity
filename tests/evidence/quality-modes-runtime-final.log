@@ -1,0 +1,14 @@
+2026-10-16T06:44:18.140Z,12.140699,48f8,6,Info [FLog::CreatorOutput] [HTC QUALITY] SERVER LIGHTING LightingStyle Enum.LightingStyle.Realistic PrioritizeLightingQuality true
+2026-10-16T06:44:18.273Z,12.273911,2598,6,Info [FLog::CreatorOutput] [HTC QUALITY] BEGIN UserId 4423693713 tagged 3856 world lights 182
+2026-10-16T06:44:18.331Z,12.331357,4860,6,Info [FLog::CreatorOutput] [HTC QUALITY] CLIENT LIGHTING LightingStyle Enum.LightingStyle.Realistic PrioritizeLightingQuality true
+2026-10-16T06:44:19.279Z,13.279789,2598,6,Info [FLog::CreatorOutput] [HTC QUALITY] PHASE Full near hidden 3064 / 3856 lights 16 client checks 27171
+2026-10-16T06:44:20.208Z,14.208681,2598,6,Info [FLog::CreatorOutput] [HTC QUALITY] PHASE Lite hidden 3856 / 3856 lights 6 client checks 50606
+2026-10-16T06:44:21.140Z,15.140084,4860,6,Info [FLog::CreatorOutput] [HTC QUALITY] PHASE Full restored hidden 3064 / 3856 lights 16 client checks 73915
+2026-10-16T06:44:22.074Z,16.074219,4340,6,Info [FLog::CreatorOutput] [HTC QUALITY] PHASE Full tier 3 fade hidden 3241 / 3856 lights 16 client checks 97359
+2026-10-16T06:44:23.007Z,17.007021,2598,6,Info [FLog::CreatorOutput] [HTC QUALITY] PHASE Full tier 2 fade hidden 3223 / 3856 lights 16 client checks 120669
+2026-10-16T06:44:23.941Z,17.941084,4340,6,Info [FLog::CreatorOutput] [HTC QUALITY] PHASE Full distant hidden 3856 / 3856 lights 0 client checks 143963
+2026-10-16T06:44:24.872Z,18.872366,4340,6,Info [FLog::CreatorOutput] [HTC QUALITY] PHASE Full return hidden 3064 / 3856 lights 16 client checks 167273
+2026-10-16T06:44:26.557Z,20.557854,4340,6,Info [FLog::CreatorOutput] [HTC QUALITY] PHASE Lite after registry removal hidden 3856 / 3856 lights 6 client checks 190577
+2026-10-16T06:44:27.489Z,21.489285,2598,6,Info [FLog::CreatorOutput] [HTC QUALITY] PHASE Final Full hidden 3064 / 3856 lights 16 client checks 214020
+2026-10-16T06:44:28.456Z,22.456606,302c,6,Info [FLog::CreatorOutput] [HTC QUALITY] PASS 91138 server assertions; 214025 client assertions; Full/Lite, nearest lights, fade, physics, registry lifecycle, preferences restored
+2026-10-16T06:44:28.456Z,22.456606,302c,6,Info [FLog::CreatorOutput] [HTC CLI TEST RESULT] true nil

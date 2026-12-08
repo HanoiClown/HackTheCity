@@ -1,0 +1,335 @@
+> assert(game:GetService("RunService"):IsStudio())
+local fixture=Instance.new("Script")
+fixture.Name="HTCCLIDiagnostic"
+fixture.Disabled=true
+fixture.Source=[========[
+local completed = false
+task.delay(300, function()
+    if not completed then game:GetService("StudioTestService"):EndTest({Success=false, Error="Diagnostic deadline"}) end
+end)
+local success, failure = xpcall(function(...)
+
+assert(game:GetService("RunService"):IsStudio())
+local deadline = os.clock() + 60
+local players = game:GetService("Players")
+repeat task.wait(0.2) until (#players:GetPlayers() >= 2 and workspace:GetAttribute("HTCServerReady")) or os.clock() > deadline
+local data = require(game.ServerScriptService["4_DataAndFactionManager"])
+repeat
+    local ready = #players:GetPlayers() >= 2
+    for _, player in ipairs(players:GetPlayers()) do
+        ready = ready and data.Get(player) ~= nil and player.Character ~= nil and player.Character:FindFirstChild("HumanoidRootPart") ~= nil
+    end
+    if ready then break end
+    task.wait(0.2)
+until os.clock() > deadline
+task.wait(2)
+
+do
+-- Read-only Studio geometry assertions after production world construction.
+assert(game:GetService("RunService"):IsStudio(), "Studio diagnostic only")
+local world = workspace:FindFirstChild("HackTheCity")
+assert(world and world:GetAttribute("Ready"), "World must be ready")
+local activities = world:FindFirstChild("Activities")
+assert(activities, "Activities folder exists")
+local checks = 0
+local function check(value, message) assert(value, message) checks += 1 end
+local expected = {
+    SpawnA = Vector3.new(665, 3, 180), SpawnB = Vector3.new(735, 3, 180),
+    Entry = Vector3.new(1170, 3, -180), Vault = Vector3.new(1225, 3, -130), Extract = Vector3.new(1170, 3, -125),
+    EscortStart = Vector3.new(-112, 2, -155), EscortEnd = Vector3.new(112, 2, -155),
+}
+for name, position in pairs(expected) do
+    local anchor = activities:FindFirstChild(name, true)
+    check(anchor and anchor:IsA("BasePart"), name .. " is an actual BasePart")
+    check((anchor.Position - position).Magnitude < 0.01, name .. " position preserves server contract")
+    check(anchor:GetAttribute("WorldId") == 1, name .. " belongs to Downtown activities")
+    check(anchor.Anchored and not anchor.CanCollide and anchor.Transparency == 1, name .. " is a safe interaction marker")
+end
+local bounds = activities.Arena.Bounds
+check(bounds.Size == Vector3.new(120, 24, 90), "arena bounds enclose the intended play area")
+for _, name in ipairs({"SpawnA", "SpawnB"}) do
+    local position = bounds.CFrame:PointToObjectSpace(activities.Arena[name].Position)
+    check(math.abs(position.X) < bounds.Size.X / 2 and math.abs(position.Z) < bounds.Size.Z / 2, "arena spawn stays inside bounds")
+end
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Include
+params.FilterDescendantsInstances = {activities.Arena, activities.Heist}
+local overlap = OverlapParams.new()
+overlap.FilterType = Enum.RaycastFilterType.Include
+overlap.FilterDescendantsInstances = params.FilterDescendantsInstances
+for _, name in ipairs({"SpawnA", "SpawnB", "Entry", "Vault", "Extract"}) do
+    local anchor = activities:FindFirstChild(name, true)
+    -- Console cabinets stand behind markers; direct teleport positions and
+    -- their forward approach both need room for the character.
+    for _, item in ipairs(workspace:GetPartBoundsInBox(CFrame.new(anchor.Position), Vector3.new(2.2, 4.8, 2.2), overlap)) do
+        check(not item.CanCollide, name .. " teleport does not intersect a solid cabinet or cover")
+    end
+    local approach = anchor.Position + ((name == "SpawnA" or name == "SpawnB") and Vector3.zero or Vector3.new(0, 0, -4))
+    local hit = workspace:Raycast(approach + Vector3.new(0, 5, 0), Vector3.new(0, -12, 0), params)
+    check(hit ~= nil and hit.Instance.CanCollide, name .. " approach has a solid supporting deck")
+end
+for _, model in ipairs(activities:GetChildren()) do
+    check(model:IsA("Model") and model.ModelStreamingMode == Enum.ModelStreamingMode.Atomic, "each activity streams as a complete model")
+    check(model:GetAttribute("WorldId") == 1, "every activity exposes its world")
+end
+check(activities.TrainingTerminal.PrimaryPart:FindFirstChild("PracticePrompt") ~= nil, "training exposes the local practice prompt")
+for _, model in ipairs(world.Hackables:GetChildren()) do
+    check(model.ModelStreamingMode == Enum.ModelStreamingMode.Atomic, "hackable cannot stream without its interaction part")
+end
+for worldId = 1, 3 do
+    local point = workspace:GetAttribute("HTCWorldReturnPosition" .. worldId)
+    local target = worldId == 1 and world.WorldSpawn1 or world.Portals:FindFirstChild("World" .. worldId .. "To1")
+    local position = target:IsA("Model") and target.PrimaryPart.Position or target.Position
+    check(typeof(point) == "Vector3" and (point - position).Magnitude < 0.01,
+        "return navigation position survives world " .. worldId .. " streaming")
+end
+check(world:GetAttribute("GroundSurfaceAuditPassed") and world:GetAttribute("AuditedGroundSurfaces") == 500, "new activity platforms preserve the existing road partition")
+print("[HTC ACTIVITY GEOMETRY] PASS", checks, "assertions")
+
+end
+
+do
+-- READ-ONLY REAL ROBLOX CATALOG diagnostic. No prompts or receipt calls.
+-- Run only in a temporary Studio CLI fixture alongside production modules.
+assert(game:GetService("RunService"):IsStudio(),"Studio diagnostic only")
+local Marketplace=game:GetService("MarketplaceService")
+local Players=game:GetService("Players")
+local Config=require(game.ReplicatedStorage:WaitForChild("1_GameConfig"))
+local Data=require(game.ServerScriptService:WaitForChild("4_DataAndFactionManager"))
+local checks=0
+local function check(ok,message) checks+=1 assert(ok,message) end
+check(#Config.Monetization.Products==12,"Exactly twelve configured developer products")
+local ids={}
+for _,product in ipairs(Config.Monetization.Products) do
+    check(product.ProductId>0 and not ids[product.ProductId],"Unique configured product: "..product.Key)
+    ids[product.ProductId]=true
+    local ok,info
+    for attempt=1,3 do
+        ok,info=pcall(function() return Marketplace:GetProductInfoAsync(product.ProductId,Enum.InfoType.Product) end)
+        if ok and type(info)=="table" then break end
+        task.wait(attempt)
+    end
+    check(ok and type(info)=="table","Actual Marketplace lookup: "..product.Key.." / "..tostring(info))
+    check(type(info.Name)=="string" and #info.Name>0,"Actual name present: "..product.Key)
+    check(info.PriceInRobux==product.Price,"Actual configured price: "..product.Key.." got "..tostring(info.PriceInRobux))
+    check(info.PriceInRobux>=5 and info.PriceInRobux<=99,"Authorized price range: "..product.Key)
+    -- Roblox's developer-product response may omit this field. A returned
+    -- explicit false means the item cannot be offered; nil is logged as omitted.
+    check(info.IsForSale==nil or info.IsForSale==true,"Actual product not marked off-sale: "..product.Key)
+    if info.ProductId~=nil then check(info.ProductId==product.ProductId,"Returned product identity: "..product.Key) end
+    print("[HTC CATALOG]",product.Key,product.ProductId,info.Name,info.PriceInRobux,"IsForSale="..tostring(info.IsForSale))
+    task.wait(.1)
+end
+local accounts=0
+for _,player in ipairs(Players:GetPlayers()) do
+    local snapshot=Data.Snapshot(player)
+    if snapshot then
+        accounts+=1
+        check(type(snapshot.Monetization)=="table" and snapshot.Monetization.Receipts==nil,"Client snapshot strips receipt identifiers")
+        check(type(snapshot.Monetization.Owned)=="table" and type(snapshot.Monetization.Selected)=="table","Client entitlement view exists")
+    end
+end
+check(accounts>=1,"At least one loaded account inspected")
+print("[HTC CATALOG PASS]",checks,"assertions; actual Marketplace metadata; no purchase or prompt")
+
+end
+
+do
+-- Isolated Studio visual entitlement fixture, never publish. No billing API,
+-- receipt callback, datastore write or purchase prompt is invoked. Profile state
+-- is staged directly ONLY for verifying production render/equip contracts.
+assert(game:GetService("RunService"):IsStudio(),"Studio diagnostic only")
+local Players=game:GetService("Players")
+local Data=require(game.ServerScriptService:WaitForChild("4_DataAndFactionManager"))
+local Tycoon=require(game.ServerScriptService:WaitForChild("5_TycoonEngine"))
+local player=Players:GetPlayers()[1]
+assert(player and Data.Get(player),"Loaded Studio account required")
+assert(player:GetAttribute("SaveStatus")=="Studio session only","Temporary session data required; never stage paid rights in a persistent account")
+local function copy(value)
+    if type(value)~="table" then return value end
+    local result={} for key,item in pairs(value) do result[key]=copy(item) end return result
+end
+local original=copy(Data.Get(player))
+local checks=0
+local function check(ok,message) checks+=1 assert(ok,message) end
+local function waitFor(predicate,message)
+    local deadline=os.clock()+8
+    repeat if predicate() then return end task.wait(.1) until os.clock()>=deadline
+    error(message)
+end
+local function decoration()
+    local plot=Tycoon.GetPlot(player)
+    return plot and plot:FindFirstChild("NeonDecor",true)
+end
+local success,failure=xpcall(function()
+    local profile=Data.Get(player)
+    if not profile.Faction then profile.Faction="Offensive" Data.Touch(player) end
+    check(Tycoon.AssignPlot(player)~=nil,"Plot assigned for cosmetic fixture")
+    profile.Monetization.Owned.NeonDecor=nil profile.Monetization.Selected.Decor=""
+    Data.Touch(player) Tycoon.Rebuild(player)
+    local plot=Tycoon.GetPlot(player)
+    local physicalData=plot:FindFirstChild("PhysicalData",true)
+    local income=Tycoon.GetIncome(player)
+    check(physicalData~=nil,"Production cube container exists before cosmetic selection")
+    check(not decoration(),"Unowned base has no paid decoration")
+    check(not Data.SelectCosmetic(player,{Slot="Decor",Id="NeonDecor"}),"Actual selection rejects unowned decoration")
+    profile.Monetization.Owned.NeonDecor=true
+    Data.Touch(player)
+    check(Data.SelectCosmetic(player,{Slot="Decor",Id="NeonDecor"}),"Actual selection accepts staged owned decoration")
+    waitFor(function() return decoration()~=nil end,"Paid decoration renders from production attribute listener")
+    local display=decoration() local count=0 local lod2,lod3=0,0
+    check(display.ModelStreamingMode==Enum.ModelStreamingMode.Atomic,"Paid decoration streams atomically")
+    check(plot:FindFirstChild("PhysicalData",true)==physicalData and Tycoon.GetIncome(player)==income,"Equipping cosmetic preserves production container and income")
+    for _,item in ipairs(display:GetDescendants()) do
+        if item:IsA("BasePart") then
+            count+=1
+            check(item.Anchored and not item.CanCollide and not item.CanTouch and not item.CanQuery,"Paid trim cannot affect movement or rays")
+            check(not item.CastShadow,"Paid trim creates no extra shadow load")
+            local level=item:GetAttribute("HTCDetailLevel")
+            check(level==2 or level==3,"Paid trim participates in optional detail registry")
+            if level==2 then lod2+=1 else lod3+=1 end
+        end
+        check(not item:IsA("Light") and not item:IsA("ParticleEmitter"),"Paid decor has no unbounded light/particle load")
+    end
+    check(count==30,"Paid decor is bounded to thirty cosmetic parts")
+    check(lod2==6 and lod3==24,"Paid trim uses six medium and twenty-four small optional details")
+    local snapshot=Data.Snapshot(player)
+    check(snapshot.Monetization.Receipts==nil and snapshot.Monetization.Selected.Decor=="NeonDecor","Sanitized snapshot exposes selected entitlement only")
+    check(Data.SelectCosmetic(player,{Slot="Decor",Id=""}),"Actual selection clears paid decoration")
+    waitFor(function() return decoration()==nil end,"Paid decoration removed on unequip")
+    check(plot:FindFirstChild("PhysicalData",true)==physicalData and Tycoon.GetIncome(player)==income,"Unequipping cosmetic preserves production container and income")
+end,debug.traceback)
+local profile=Data.Get(player)
+table.clear(profile) for key,value in pairs(original) do profile[key]=value end
+Data.Touch(player)
+if original.Faction then Tycoon.Rebuild(player) else Tycoon.Release(player) end
+assert(success,failure)
+print("[HTC PAID DECOR PASS]",checks,"assertions; staged Studio ownership restored; no paid transaction")
+
+end
+
+do
+-- Temporary two-client Studio integration. Never publish this fixture.
+-- Pre-create disabled LocalScript child ExpansionDriver from the marked block.
+--[====[EXPANSION_LOCAL_SOURCE
+assert(game:GetService("RunService"):IsStudio())
+local player=game.Players.LocalPlayer
+local folder=game.ReplicatedStorage:WaitForChild("HTCExpansionDiagnostic",20)
+local control=folder:WaitForChild("Control")
+local action=game.ReplicatedStorage:WaitForChild("HTCRemotes"):WaitForChild("Action")
+local connection
+connection=control.OnClientEvent:Connect(function(id,name,payload)
+    if name=="Finish" then connection:Disconnect() script:Destroy() return end
+    local ok,result=pcall(function() return action:InvokeServer(name,payload) end)
+    control:FireServer(id,ok,result)
+end)
+control:FireServer("Ready",true)
+EXPANSION_LOCAL_SOURCE
+]====]
+assert(game:GetService("RunService"):IsStudio(),"Studio diagnostic only")
+local Players=game:GetService("Players")
+local Data=require(game.ServerScriptService["4_DataAndFactionManager"])
+local City=require(game.ServerScriptService["6_CityHackingAndPvP"])
+local Tycoon=require(game.ServerScriptService["5_TycoonEngine"])
+local Config=require(game.ReplicatedStorage["1_GameConfig"])
+local checks=0
+local function check(value,message) checks+=1 assert(value,message) end
+local function waitFor(predicate,message,seconds)
+    local deadline=os.clock()+(seconds or 15)
+    repeat if predicate() then return end task.wait(.1) until os.clock()>=deadline
+    error(message)
+end
+waitFor(function() return #Players:GetPlayers()>=2 and workspace:GetAttribute("HTCServerReady") end,"Two ready clients required",60)
+local a,b=Players:GetPlayers()[1],Players:GetPlayers()[2]
+waitFor(function() return Data.Get(a) and Data.Get(b) and a.Character and b.Character and a.Character:FindFirstChild("HumanoidRootPart") and b.Character:FindFirstChild("HumanoidRootPart") end,"Loaded avatars required",30)
+local originals={[a]=Data.Snapshot(a),[b]=Data.Snapshot(b)}
+local folder=Instance.new("Folder") folder.Name="HTCExpansionDiagnostic" folder.Parent=game.ReplicatedStorage
+local control=Instance.new("RemoteEvent") control.Name="Control" control.Parent=folder
+local replies={} local drivers={}
+local connection=control.OnServerEvent:Connect(function(player,id,ok,result)
+    replies[player]=replies[player] or {} replies[player][id]={Ok=ok,Result=result}
+end)
+for _,player in ipairs({a,b}) do
+    local container=player:WaitForChild("PlayerGui",10)
+    check(container~=nil,"PlayerGui available for temporary client driver")
+    local driver=script.ExpansionDriver:Clone() driver.Disabled=false driver.Parent=container table.insert(drivers,driver)
+end
+local serial=0
+local function invoke(player,op,payload,action)
+    serial+=1 local id=tostring(serial)
+    payload=payload or {} if not action then payload.Op=op end
+    control:FireClient(player,id,action or "Expansion",payload)
+    waitFor(function() return replies[player] and replies[player][id] end,"Client action timeout: "..op)
+    local reply=replies[player][id]
+    replies[player][id]=nil
+    check(reply.Ok and type(reply.Result)=="table","RemoteFunction roundtrip: "..op)
+    return reply.Result
+end
+local function act(player,op,payload)
+    local result=invoke(player,op,payload) check(result.Ok,op..": "..tostring(result.Message)) return result
+end
+local function at(player,name)
+    local part=workspace.HackTheCity.Activities:FindFirstChild(name,true)
+    check(part and part:IsA("BasePart"),"Generated station "..name)
+    player.Character:PivotTo(part.CFrame+Vector3.new(0,5,0))
+    player.Character.HumanoidRootPart.AssemblyLinearVelocity=Vector3.zero
+end
+local success,failure=xpcall(function()
+    waitFor(function() return replies[a] and replies[a].Ready and replies[b] and replies[b].Ready end,"Both actual clients connected")
+    for i,player in ipairs({a,b}) do
+        City.Cleanup(player)
+        Data.SetFaction(player,i==1 and "Offensive" or "Defensive",true)
+        check(Data.Transact(player,"Fixture",function(p)
+            p.Coins=100000 p.Ram=0 p.Rebirths=1 p.World=1 p.Specialization=""
+            p.OwnedDrones={{Uid="test-first-"..i,Id="bit_bee"},{Uid="test-duplicate-"..i,Id="bit_bee"}}
+            p.EquippedDrones={"test-first-"..i} p.Materials=30 return true
+        end),"Stage isolated Studio profile")
+        Tycoon.Rebuild(player)
+    end
+    local p=Data.Get(a)
+    act(a,"Favorite",{Uid="test-duplicate-1"})
+    check(not invoke(a,"Salvage",{Uid="test-duplicate-1"}).Ok,"Favorite prevents salvage through actual remote")
+    act(a,"Favorite",{Uid="test-duplicate-1"}) act(a,"Salvage",{Uid="test-duplicate-1"})
+    check(p.Materials==33 and #p.OwnedDrones==1,"Salvage exact inventory/material result")
+    act(a,"UpgradeDrone",{Uid="test-first-1"}) check(p.Materials==23 and p.DroneLevels["test-first-1"]==1,"Drone upgrade effect persisted in live profile")
+    act(a,"SaveLoadout",{Slot=1}) act(a,"EquipLoadout",{Slot=1})
+    act(a,"Specialize",{Id="Hacking"}) check(p.Specialization=="Hacking","Specialization authoritative")
+    act(a,"BuyInsurance") check(p.InsuranceCharges==1,"Insurance purchased once")
+    local cash=p.Coins check(not invoke(a,"BuyInsurance").Ok and p.Coins==cash,"Duplicate insurance rejected without charge")
+    for _,player in ipairs({a,b}) do act(player,"JoinHeist") act(player,"ReadyHeist") end
+    act(a,"StartHeist")
+    waitFor(function() return a:GetAttribute("HTCActivityMode")=="Heist" and b:GetAttribute("HTCActivityMode")=="Heist" end,"Both crew modes")
+    waitFor(function() return not a.Character.HumanoidRootPart.Anchored and not b.Character.HumanoidRootPart.Anchored end,"Stream travel releases anchors",8)
+    check(not invoke(a,"Home",{},"Home").Ok,"Remote city travel blocked during heist")
+    for _,player in ipairs({a,b}) do at(player,"Vault") end
+    local index=1
+    while City.ExpansionSnapshot(a).Heist.Stage=="Vault" do
+        act(index%2==1 and a or b,"HeistInteract") index+=1 task.wait(1.6)
+    end
+    check(City.ExpansionSnapshot(a).Heist.Stage=="Extract","Live crew reaches extraction stage")
+    for _,player in ipairs({a,b}) do at(player,"Extract") end
+    cash=p.Coins
+    while City.ExpansionSnapshot(a).Heist.Phase=="Running" do
+        act(index%2==1 and a or b,"HeistInteract") index+=1 task.wait(1.6)
+    end
+    check(p.Coins==cash+Config.Expansion.HeistReward and p.Stats.Heists==1,"Actual cooperative heist pays once")
+    check(not invoke(a,"HeistInteract").Ok and p.Coins==cash+Config.Expansion.HeistReward,"Completion replay rejected")
+    for _,player in ipairs({a,b}) do act(player,"QueueArena") end
+    waitFor(function() return City.ExpansionSnapshot(a).Arena.Active end,"Arena match begins")
+    waitFor(function() return not a.Character.HumanoidRootPart.Anchored and not b.Character.HumanoidRootPart.Anchored end,"Arena streaming finished",8)
+    check(a.Character.Humanoid.WalkSpeed==18 and b.Character.Humanoid.WalkSpeed==18,"Equal movement in real engine")
+    check(not invoke(a,"Upload",{},"Upload").Ok,"Ordinary upload blocked in arena")
+    local ramA,ramB=p.Ram,Data.Get(b).Ram
+    local arenaRoot=workspace.HackTheCity.Activities.Arena.SpawnA
+    local function duelPositions()
+        a.Character:PivotTo(arenaRoot.CFrame+Vector3.new(0,5,0))
+        b.Character:PivotTo(arenaRoot.CFrame+Vector3.new(12,5,0))
+    end
+    duelPositions() act(b,"Dodge")
+    local result=invoke(a,"Attack",{TargetUserId=b.UserId},"Attack") check(result.Ok,"Telegraphed arena attack accepted")
+    task.wait(.7)
+    check(City.ExpansionSnapshot(a).Arena.Score==0,"Server dodge prevents arena point")
+    cash=p.Coins
+    for i=1,Config.Expansion.ArenaScoreToWin do
+        task.wait(2.1) duelPositions()
+        result=invoke(a,"Attack",{TargetUser

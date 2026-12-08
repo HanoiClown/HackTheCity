@@ -1,0 +1,31 @@
+﻿=== tests\run_v3_features.py ===
+[HTC V3 FEATURES] PASS 14483 assertions
+=== tests\run_world_expansion.py ===
+[HTC WORLD EXPANSION] PURE PASS	79	assertions
+=== tests\run_shop_dispatch.py ===
+[HTC SHOP DISPATCH] PASS	65	actual production-function assertions
+=== tests\run_receipts.py ===
+[HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+PASS receipt durability: 104 assertions (mocked service boundary; no paid transaction)
+=== tests\run_behavior.py ===
+PASS config behavior: 110 assertions
+[HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+PASS data behavior: 63 assertions
+PASS persistence behavior: 45 assertions
+GAMEPLAY PASS 50217 assertions
+=== tests\run_combat.py ===
+PASS combat behavior: 136 assertions across 22 deterministic scenarios
+PASS expanded combat timing: 13 assertions
+=== tests\run_expansion.py ===
+[HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+PASS expansion behavior: 91 assertions
+=== tests\run_city_visual_behavior.py ===
+PASS city visual policy	2062	assertions
+=== tests\run_label_visibility.py ===
+PASS label visibility	27	assertions
+=== tests\run_settings_dispatch.py ===
+PASS settings dispatch: 11 assertions
+=== tests\client_expansion_behavior.py ===
+[HTC CLIENT EXPANSION] PASS	387	assertions; real settings, map, pagination, safeguards, live/practice isolation, responsive geometry, optional offer and regional-price safeguards
+=== tests\client_settings_behavior.py ===
+[HTC CLIENT SETTINGS] PASS	57	assertions; real helpers, revision races, measured-frame traces, focus/loading/respawn, one-session advice

@@ -1,0 +1,2 @@
+2026-10-16T11:37:32.593Z,4.593206,0d0c,6,Info [FLog::CreatorOutput] [HTC PRIVATE RELEASE] Source equality verified city-expansion-20261016-r2 9 destination 112385740887778
+2026-10-16T11:37:32.594Z,4.594203,0d0c,6,Info [FLog::CreatorOutput] [HTC PRIVATE PUBLISH RESULT] false Game:SavePlace can only be called from a server script, aborting save function

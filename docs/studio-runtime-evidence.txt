@@ -1,0 +1,30 @@
+Final artifact SHA256: 15E3BAEF606AB66FFF82249CE395EDD98E97B5452DCA1AC45CCDC7E4AB5B5744
+Filtered actual Studio evidence. Core Roblox UI warnings are documented in verification.txt.
+Final fresh launch:
+2026-10-15T20:30:26.167Z,44.167946,0bac,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-15T20:30:26.209Z,44.209858,0bac,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+2026-10-15T20:31:41.791Z,119.791039,1bb0,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-15T20:31:41.852Z,119.852913,4fec,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+2026-10-15T20:32:43.841Z,181.841110,1704,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-10-15T20:32:43.873Z,181.873093,4fec,6,Info [FLog::CreatorOutput] [HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+Earlier engine diagnostic suite:
+2026-10-15T20:21:47.657Z,235.657654,4fdc,6,Info [FLog::CreatorOutput] [HTC TEST] Physical conveyor paid 12 BitCash
+2026-10-15T20:22:04.742Z,252.742508,02ec,6,Info [FLog::CreatorOutput] [HTC TEST] PASS server smoke: world, conveyor, upgrade, passive income, upload, shops, capsule, equip, hard reset
+2026-10-15T20:28:43.981Z,651.981628,4fdc,6,Info [FLog::CreatorOutput] [HTC TEST] Rebirth 0 rebuilt 1 real floor(s)
+2026-10-15T20:28:43.982Z,651.982666,4fdc,6,Info [FLog::CreatorOutput] [HTC TEST] Full-RAM Home rejection preserved backpack data
+2026-10-15T20:28:44.223Z,652.223022,4fdc,6,Info [FLog::CreatorOutput] [HTC TEST] Rebirth 1 rebuilt 2 real floor(s)
+2026-10-15T20:28:44.242Z,652.242065,4fdc,6,Info [FLog::CreatorOutput] [HTC TEST] Rebirth 2 rebuilt 2 real floor(s)
+2026-10-15T20:28:45.523Z,653.523254,02ec,6,Info [FLog::CreatorOutput] [HTC TEST] Portal traversed into world 2
+2026-10-15T20:28:47.896Z,655.896362,2ad4,6,Info [FLog::CreatorOutput] [HTC TEST] World two rapid upload banked 64 MB in 1.92s
+2026-10-15T20:28:49.156Z,657.156311,2f38,6,Info [FLog::CreatorOutput] [HTC TEST] Portal traversed into world 1
+2026-10-15T20:28:49.172Z,657.172363,2f38,6,Info [FLog::CreatorOutput] [HTC TEST] Rebirth 3 rebuilt 3 real floor(s)
+2026-10-15T20:28:49.186Z,657.186340,2f38,6,Info [FLog::CreatorOutput] [HTC TEST] Rebirth 4 rebuilt 3 real floor(s)
+2026-10-15T20:28:49.196Z,657.196716,2f38,6,Info [FLog::CreatorOutput] [HTC TEST] Rebirth 5 rebuilt 4 real floor(s)
+2026-10-15T20:28:50.473Z,658.473022,2f38,6,Info [FLog::CreatorOutput] [HTC TEST] Portal traversed into world 3
+2026-10-15T20:28:51.771Z,659.771057,4fdc,6,Info [FLog::CreatorOutput] [HTC TEST] Portal traversed into world 1
+2026-10-15T20:28:51.979Z,659.979614,2f38,6,Info [FLog::CreatorOutput] [HTC TEST] Capsule 200-drone inventory limit rejected without charging
+2026-10-15T20:28:52.065Z,660.065247,2f38,6,Info [FLog::CreatorOutput] [HTC TEST] Real client QTE driver ready
+2026-10-15T20:28:54.794Z,662.794373,02ec,6,Info [FLog::CreatorOutput] [HTC TEST] Defensive real client QTE captured PROTECTED and awarded 24 MB (x1.5)
+2026-10-15T20:28:57.619Z,665.619385,4fdc,6,Info [FLog::CreatorOutput] [HTC TEST] Offensive real client QTE captured HACKED and awarded 24 MB (x1.5)
+2026-10-15T20:28:57.659Z,665.659302,4fdc,6,Info [FLog::CreatorOutput] [HTC TEST] Restored clean Offensive starter profile and removed temporary client/control instances
+2026-10-15T20:28:57.670Z,665.670288,4fdc,6,Info [FLog::CreatorOutput] [HTC TEST] PASS advanced engine checks: 172 assertions; floors, portals, rapid upload, inventory limit, Home gate, real-client QTE and x1.5 captures

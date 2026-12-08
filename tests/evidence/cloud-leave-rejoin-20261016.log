@@ -1,0 +1,7 @@
+0.743.0.7431134_20261015T210017Z_Player_93DD7_last.log
+2026-10-15T21:00:27.154Z,10.154037,5608,6,Info [FLog::CreatorOutput] [HTC LIVE SAVE CLIENT] STAGED — LEAVE NOW | 
+2026-10-15T21:00:27.156Z,10.156053,5608,6,Info [FLog::CreatorOutput] [HTC LIVE SAVE CLIENT] STAGED — LEAVE NOW | Progress staged without explicit Save; private autosave is deferred 24 hours. Leave now, within 10 minutes, then rejoin. Expected: 123456.75 cash, 3 rebirths, tiers 2/3/3, conveyor, 3 drones / 2 equipped. RAM 123 is intentionally unsaved.
+2026-10-15T21:00:50.723Z,33.723640,0bcc,6,Info [DFLog::RbxTransportDummyClient] Disconnected from server for reason: Player: 285 (DisconnectClientInitiated)
+0.743.0.7431134_20261015T210111Z_Player_BD8AA_last.log
+2026-10-15T21:01:35.343Z,24.343966,4ea4,6,Info [FLog::CreatorOutput] [HTC LIVE SAVE CLIENT] PASS — REJOIN RESTORED | 
+2026-10-15T21:01:35.343Z,24.343966,4ea4,6,Info [FLog::CreatorOutput] [HTC LIVE SAVE CLIENT] PASS — REJOIN RESTORED | Real cloud save verified: cash 123456.75; faction; 3 rebirths; tiers 2/3/3; conveyor; 3 drones / 2 equipped; lifetime stats. RAM correctly returned to zero.

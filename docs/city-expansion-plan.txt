@@ -1,0 +1,122 @@
+HACK THE CITY — CITY EXPANSION — 2026-10-16
+
+Goal: implement all 32 approved ideas as connected playable systems, repair the
+stale-artifact glass regression, then integrate inexpensive optional purchases.
+User already explicitly authorized implementation and autonomous decisions.
+Architecture: retain exactly nine Roblox scripts; use in-file controller tables.
+Existing profile DataStore/leases and current stylized city remain. New persistent
+fields are normalized and bounded. Temporary activities never become save data.
+No changes to either HackTheCity_Project directory.
+
+Confirmed root cause: current externally saved place contains all nine sources
+from before-persistent-settings-20261016, reverting five updated scripts. Backup
+is before-city-expansion-20261016. Source files remain current. Rebuild from src,
+verify embedded source hashes, reload the rebuilt file in Studio, and display a
+release identifier in the Studio HUD. Never save the stale Studio buffer over it.
+
+OWNERS AND INTERFACES
+Server agent: src1/4/6; world agent: src2/3/5; client agent: src8.
+Root: src7/9, builder, integration and runtime evidence. Separate tests per owner.
+Do not edit another owner's source without a handoff.
+
+Data.RecordEvent(player, kind, amount, detail) forwards to callbacks.OnEvent.
+Data.Transact(player, reason, mutator) validates the active session and commits a
+bounded normalized profile draft without yielding or partial failure.
+City.ExpansionAction(player,payload) returns ok,message,result; payload.Op selects
+the operation. City.ExpansionSnapshot(player) returns sanitized UI state.
+City.CanPerform(player,action) is shared with all remote and prompt action paths.
+City.RecordEvent(player,kind,amount,detail) advances server-owned objectives.
+City.Cleanup also exits activities safely on death/leave/reset, preserving original
+cooldown behavior. New mode uses player attribute HTCActivityMode (City/Arena/Heist).
+Server remote Action action name Expansion forwards to ExpansionAction. Its
+response.State includes Expansion=ExpansionSnapshot. No client-supplied rewards.
+Data.Init OnEvent callback forwards to City.RecordEvent; existing OnChanged/Reset
+remain. Tycoon operations gate modes using the attribute and emit Purchase,
+Upload, Income events with actual accepted amounts. Client gameplay root remains
+HackTheCityUI; local attributes bridge UI and VFX: HTCPhotoMode, HTCNavTarget
+(Vector3), HTCNavLabel, HTCColorPalette, HTCTextScale, HTCHUDSide, HTCAmbientVolume.
+
+TASK 1 — REGRESSION AND RELEASE SAFETY
+[x] Compare actual saved place with source/manifest/backup; preserve both.
+[x] Validate embedded source equality before Studio run and final delivery.
+[x] Visible release ID plus exact-file startup, real Income/Upload text through
+one/two panes, frontal/oblique, Full/Lite, normal opaque-wall occlusion.
+
+TASK 2 — PROGRESSION / SERVER SYSTEMS
+[x] 2 Cooperative heists: 2–4 lobby, selectable roles, server objectives/timer,
+success reward once; disconnect/death cancellation and clear UI statuses.
+[x] 3 Specialization after Rebirth: production/hacking/support meaningful bounded
+bonuses, reflected in effective stats, disabled as advantages inside fair arena.
+[x] 4 Voluntary arena: queue/leave, equal movement/weapon parameters, server score,
+round end, reward, no ordinary RAM transfer or outside-world interactions.
+[x] 5/14/15 Drones: salvage duplicates into upgrade materials; favorites block
+salvage; three validated saved loadouts; upgrade spends materials and has effect.
+[x] 6/7 Story and choice contracts: authored story sequence and equivalent-choice
+objectives driven by real hacks/uploads/purchases, rewards claimable once.
+[x] 8/9/10 City events, escort and faction contest: timed server events and real
+contributions, escort proximity/interception, scores normalized by participants.
+[x] 11 Telegraph attacks and server dodge window with cooldown, range/LOS recheck.
+[x] 12 Insurance: currency cost and one charge protecting a small share of actual
+RAM at risk before transfer; does not duplicate data or shield an arena score.
+[x] 13 Capsule pity displayed, deterministic threshold, updated atomically with roll.
+[x] 16 Bounded economy and outing/loss history, aggregated income (not per frame).
+[x] Tests: migration/malformed data, duplicate claims, guarded modes, departure,
+favorite salvage, stale loadouts, pity boundary, fair arena, low/large populations.
+
+TASK 3 — CITY / BASE
+[x] 17 Equipment payback preview based on current effective passive income.
+[x] 18 Base decor: furniture/sign styles/color themes/trophies with validated
+owned selection, rebuilt from profile, no freeform unfiltered text.
+[x] 19 Faction district accents from actual normalized contest owner.
+[x] Geometry for Activities folder: Arena (SpawnA/SpawnB/Bounds), Heist terminals
+Entry/Vault/Extract, EscortStart/EscortEnd, TrainingTerminal; send exact attributes
+and positions to server/client owners before binding. Avoid main spawn obstruction.
+[x] 22 Small bounded population of local pedestrians reacting to weather/events.
+[x] 23 Bounded decorative traffic reacts to real TrafficLight hack/protection.
+[x] 30 Enable streaming with atomic interactive models and stream-aware discovery,
+teleport loading and cleanup; do not keep every world persistent.
+
+TASK 4 — CLIENT / ACCESSIBILITY
+[x] 1 Interactive map: local player/targets/upload/portals/danger, selectable route,
+live position and navigation target. No click-to-teleport exploit.
+[x] Render every server system above with real operations and clear error states.
+[x] 24 Safe-zone photo mode: free camera, hide HUD, exit button/key/controller,
+restore camera on death/focus/activity, no gameplay advantage outside safety.
+[x] 25 Saved text scale and HUD layout; 26 colorblind palettes plus text/symbols;
+27 controller menu selection/actions/QTE; 28 saved left-handed mobile layout.
+[x] 29 Practice QTE terminal using Q/W/E/R/A/S/D/F and gamepad/tap, no server loot.
+[x] Full/Lite and Reduced Motion apply to every new animation/effect.
+[x] Desktop and simulated portrait/landscape GUI-bound verification, no blocked close controls; physical-device testing remains a documented limitation.
+
+TASK 5 — AMBIENCE / PERFORMANCE (root src9)
+[x] 20 Smooth day/night with route legibility, 21 bounded rain/fog/puddles,
+22 pedestrians, 23 responsive traffic, 24 free camera, 31 bounded effect pooling,
+32 spatial ambience at servers/traffic/weather with per-category attenuation.
+[x] Streaming-safe VFX registries clean up streamed-out instances; quality changes
+restore originals and prevent growing arrays, descendants work is budgeted.
+
+TASK 6 — MONETIZATION LAST
+User preference: 5–99 Robux, cosmetics and progress acceleration.
+[x] Real product catalog and current Roblox prices; fixed non-random benefits.
+[x] Contextual dismissible offers only in safe idle moments; session cap/cooldown,
+never during combat/QTE/on death. No fake countdowns or false discounts.
+[x] Prompt purchase only on explicit buy click; server ProcessReceipt idempotent,
+grant persisted before PurchaseGranted; unknown/unconfigured IDs fail closed.
+[x] Separate private test experience products; no actual paid purchase by agent.
+[x] Receipt retry/duplicate/lease-loss and canceled purchase tests.
+
+FINAL VERIFICATION
+[x] Compile all9; all existing suites and added behavior suites.
+[x] Studio real two-client city combat/activity/arena checks, real UI and late-navigation tests, and saved glass screenshots.
+[x] Rebuild exact artifact, manifest match, reload current file, docs with honest
+feature coverage and actual test results. No diagnostic scripts in production.
+
+RULINGS
+- Keep nine scripts as explicitly required, use isolated in-file controllers.
+- Reuse authorized private test experience for live products/test publication.
+- Existing public gameplay remains available while new activities are optional.
+- Approved ideas are implementation scope, not merely menu labels or plans.
+
+IMPLEMENTATION AND LOCAL VERIFICATION COMPLETE 2026-10-16.
+See city-expansion-release-report.txt for exact evidence, limits and separate cloud publication status.
+Physical gamepad/phone, live paid transaction and current-release cloud rejoin are not claimed.

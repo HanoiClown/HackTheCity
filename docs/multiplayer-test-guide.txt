@@ -1,0 +1,48 @@
+Hack the City: real two-client Studio PvP diagnostics
+
+Scope
+The test invokes the actual production Action RemoteFunction from two genuine LocalScripts in two actual Players' PlayerGui instances. It never calls City.Attack directly. The server independently checks mutable profile values, character Humanoids/HRPs, attributes, timing, collision raycasts and total RAM. Each client independently reports received State/VFX packets and replicated player attributes. Negative Studio user IDs are accepted by the existing production integer validation; no production changes or test bypasses were added.
+
+Start
+1. Open the current HackTheCity_Codex.rbxlx in Roblox Studio.
+2. Use Test / Server & Clients with two clients, then select the server session.
+3. Wait for both real Players to finish loading. The test requires Studio session-only profiles and refuses persistent profiles.
+4. Inject tests/studio_multiplayer.luau as a temporary normal Script in ServerScriptService with a disabled LocalScript child named CombatDriver. Populate the child from the embedded MULTIPLAYER_LOCAL_SOURCE block before enabling the server Script.
+
+Server Command Bar injection
+Given src containing the exact contents of tests/studio_multiplayer.luau, run:
+
+local s=Instance.new("Script")
+s.Name="HTCMultiplayerTest"
+s.Disabled=true
+s.Source=src
+local d=Instance.new("LocalScript")
+d.Name="CombatDriver"
+d.Disabled=true
+d.Source=assert(src:match("MULTIPLAYER_LOCAL_SOURCE\n(.-)\nMULTIPLAYER_LOCAL_SOURCE"))
+d.Parent=s
+s.Parent=game.ServerScriptService
+s.Disabled=false
+
+If a loader reads Windows CRLF text, normalize src first with src=src:gsub("\r\n","\n"). Runtime Scripts cannot assign LocalScript.Source; this pre-injection step is necessary. The server Script clones/enables the supplied child into each real client's PlayerGui.
+
+Execution
+Allow approximately 30-50 seconds after both drivers report ready. Do not manually move, attack, reset characters or change factions while diagnostics run. Temporary drivers disable default movement controls and issue small movement probes themselves; cleanup reenables controls. All test output begins [HTC MULTI TEST]. The final result is either PASS ... assertions or FAILED ... with a traceback. A compilation check alone is not evidence that the multiplayer test passed.
+
+Checks
+- Fresh opposing factions, real UserIds and actual characters.
+- Open downtown road selected using real downward/LOS raycasts, outside every plot.
+- Victim 1000 MB, empty sufficiently large attacker: exactly 350 MB transferred, 350/650 result and total1000 retained.
+- Both clients receive correct RAM/faction attributes, own State events, Attack and Stun VFX identities and exact 2.5-second duration.
+- Server sets WalkSpeed/JumpPower/JumpHeight to zero. An actual victim client movement probe cannot move its HRP during stun. Movement values and observable HRP movement return after 2.5 seconds within heartbeat tolerance.
+- Attacker is rejected immediately and shortly before the 8-second cooldown deadline, then succeeds afterward.
+- With only two players, the existing lifecycle City.Cleanup(attacker) is used between fixtures to clear only the attacker's cooldown. The victim's real immunity remains active. Requests are rejected independently for immunity immediately and before its 8-second deadline, and succeed after it. No private timer or production source is modified.
+- Full 64/64 MB attacker receives zero and victim retains 1000; 60/64 attacker receives4 and victim retains996.
+- Rejected self/same-faction/range/actual-wall-LOS attacks preserve both balances.
+- Attacker-inside/victim-outside and attacker-outside/victim-inside cases use actual owned bases and enforce both safe-zone directions.
+
+Cleanup
+Success and failure paths remove temporary cloned client scripts, control remotes and geometry, clear combat state, and restore Player1 to a fresh Offensive profile and Player2 to a fresh Defensive profile at their bases. Delete the injected HTCMultiplayerTest Script after reviewing Output, or stop the test session. Never save the diagnostic Script or its embedded driver into the deliverable place. The Python production builder consumes only the nine src gameplay files.
+
+Evidence to retain
+Save server Output containing two actual Player names/UserIds and the final [HTC MULTI TEST] PASS line. Retain both client windows or screenshots showing their opposing profiles. If the harness fails, preserve its specific failure and traceback; do not describe unexecuted later assertions as passing.

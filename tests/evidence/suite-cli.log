@@ -1,0 +1,871 @@
+> assert(game:GetService("RunService"):IsStudio())
+local fixture=Instance.new("Script")
+fixture.Name="HTCCLIDiagnostic"
+fixture.Disabled=true
+fixture.Source=[========[
+local completed = false
+task.delay(180, function()
+    if not completed then game:GetService("StudioTestService"):EndTest({Success=false, Error="Diagnostic deadline"}) end
+end)
+local success, failure = xpcall(function(...)
+
+assert(game:GetService("RunService"):IsStudio())
+local deadline = os.clock() + 60
+local players = game:GetService("Players")
+repeat task.wait(0.2) until (#players:GetPlayers() >= 1 and workspace:GetAttribute("HTCServerReady")) or os.clock() > deadline
+local data = require(game.ServerScriptService["4_DataAndFactionManager"])
+repeat
+    local ready = #players:GetPlayers() >= 1
+    for _, player in ipairs(players:GetPlayers()) do
+        ready = ready and data.Get(player) ~= nil and player.Character ~= nil and player.Character:FindFirstChild("HumanoidRootPart") ~= nil
+    end
+    if ready then break end
+    task.wait(0.2)
+until os.clock() > deadline
+task.wait(2)
+
+do
+-- Run in the SERVER Command Bar during Play. Uses only the temporary Studio profile.
+assert(game:GetService("RunService"):IsStudio(), "Studio diagnostics only")
+local S=game:GetService("ServerScriptService")
+local D=require(S["4_DataAndFactionManager"])
+local T=require(S["5_TycoonEngine"])
+local C=require(S["6_CityHackingAndPvP"])
+local cfg=require(game.ReplicatedStorage["1_GameConfig"])
+local p=game.Players:GetPlayers()[1]
+assert(p and D.Get(p),"Loaded test player required")
+local world=workspace.HackTheCity
+assert(world:GetAttribute("Ready"),"World ready")
+assert(#world.Plots:GetChildren()==6,"Six plots")
+assert(#world.Hackables:GetChildren()>=100,"Detailed city targets")
+assert(#world.Capsules:GetChildren()==3,"Three capsules")
+assert(#world.Portals:GetChildren()==6,"Six portals")
+if not D.Get(p).Faction then assert(D.SetFaction(p,"Offensive",false)) end
+assert(T.TeleportHome(p,true))
+assert(T.IsSafe(p),"Home is safe")
+assert(T.Purchase(p,"belt"))
+assert(T.Purchase(p,"dropper1"))
+local before=D.Get(p).Coins
+task.wait(11)
+assert(D.Get(p).Coins>before,"Physical cubes reached collector and paid")
+print("[HTC TEST] Physical conveyor paid "..(D.Get(p).Coins-before).." BitCash")
+D.AddCoins(p,2000)
+assert(T.Purchase(p,"dropper2"))
+assert(T.Purchase(p,"upgrade1"))
+local upgradedBefore=D.Get(p).Coins
+task.wait(10)
+assert(D.Get(p).Coins>upgradedBefore,"Upgrader does not block the conveyor")
+assert(T.Purchase(p,"server1"))
+assert(T.GetIncome(p)>=12,"Passive rack income")
+assert(not T.Purchase(p,"rack21"),"Locked floor rejected")
+D.AddRam(p,64)
+assert(not T.TeleportHome(p),"Carried RAM cannot home teleport")
+local plot=T.GetPlot(p)
+local terminal=plot:FindFirstChild("UploadTerminal",true)
+assert(terminal,"Upload terminal exists")
+if not terminal:IsA("BasePart") then terminal=terminal.PrimaryPart end
+p.Character:PivotTo(terminal.CFrame+CFrame.new(0,4,0).Position)
+assert(T.Upload(p))
+task.wait(7)
+assert(D.Get(p).Ram==0,"Timed upload drains backpack")
+D.AddCoins(p,100000)
+assert(C.BuyUpgrade(p,"Backpack",2))
+assert(C.BuyUpgrade(p,"Internet",2))
+assert(C.BuyUpgrade(p,"Gadget",2))
+assert(not C.Teleport(p,2),"Locked world rejected")
+local capsule=world.Capsules:GetChildren()[1]
+for _, candidate in ipairs(world.Capsules:GetChildren()) do
+    if candidate:GetAttribute("CapsuleId")==1 then capsule=candidate end
+end
+p.Character:PivotTo(capsule.PrimaryPart.CFrame+CFrame.new(0,0,-5).Position)
+local rolled,message,result=C.RollCapsule(p,1)
+assert(rolled,message)
+assert(result and #D.Get(p).OwnedDrones==1,"Capsule grants one owned drone")
+assert(C.EquipBest(p))
+assert(#D.Get(p).EquippedDrones==1,"Equip best uses owned inventory")
+local oldRevision=D.Get(p).SessionRevision
+assert(D.SetFaction(p,"Defensive",true))
+local profile=D.Get(p)
+assert(profile.Rebirths==0 and profile.Coins==150 and profile.Ram==0,"Reset currency/rebirth/RAM")
+assert(profile.Internet==1 and profile.Gadget==1 and profile.Backpack==1,"Reset tiers")
+assert(#profile.OwnedDrones==0 and #profile.EquippedDrones==0,"Reset drone inventory")
+assert(next(profile.Purchases)==nil and profile.SessionRevision>oldRevision,"Reset base and invalidate sessions")
+assert(T.GetPlot(p):GetAttribute("Faction")=="Defensive","Base rebuilt blue")
+print("[HTC TEST] PASS server smoke: world, conveyor, upgrade, passive income, upload, shops, capsule, equip, hard reset")
+
+end
+
+do
+-- Pure checks: execute this chunk with a table containing the source-extracted
+-- Config, Lift, Purchase, and Terminal helpers. With no arguments, inject this
+-- as a temporary normal Script in Studio Play to inspect real generated parts.
+-- Never publish this diagnostic Script. It restores the session profile.
+local context = ...
+local assertions = 0
+local function check(condition, message)
+    assert(condition, "[HTC TYCOON VISUAL] " .. message)
+    assertions += 1
+end
+
+if type(context) == "table" then
+    local Config = context.Config
+    for rebirths = 0, 20 do
+        local count = Config.GetFloorCount(rebirths)
+        local destinations = count == 4 and 5 or count
+        for floor = 1, destinations do
+            local title, action, target = context.Lift(rebirths, floor)
+            check(string.find(title, "LIFT", 1, true) ~= nil, "lift identifies itself")
+            if floor < destinations then
+                check(target == floor + 1 and type(action) == "string", "open lift has the next actual floor")
+                check(not string.find(title, "LOCKED", 1, true), "unlocked floor cannot claim locked")
+            elseif floor == 5 then
+                check(target == nil and action == nil and string.find(title, "ROOFTOP", 1, true), "rooftop has no imaginary sixth floor")
+            else
+                local required = Config.Floors[floor + 1].RequiredRebirths
+                check(target == nil and action == nil, "locked lift has no active up action")
+                check(string.find(title, rebirths .. " / " .. required, 1, true) ~= nil, "locked lift displays exact rebirth progress")
+                check(string.find(title, "LOCKED", 1, true) ~= nil, "lock is conveyed in text")
+            end
+        end
+    end
+    for _, button in ipairs(Config.TycoonButtons) do
+        for _, coins in ipairs({ 0, button.Cost - 0.1, button.Cost, button.Cost + 1 }) do
+            local title, action, affordable = context.Purchase(button, coins)
+            check(affordable == (coins >= button.Cost), "purchase status matches exact affordability boundary")
+            check(string.find(title, button.Name, 1, true) ~= nil, "purchase identifies the actual upgrade")
+            check(string.find(title, Config.FormatNumber(button.Cost) .. " BitCash", 1, true) ~= nil, "full price remains visible")
+            if affordable then
+                check(action == "Build" and string.find(title, "READY TO BUILD", 1, true), "affordable action is build")
+            else
+                local missing = Config.FormatNumber(math.ceil(button.Cost - coins))
+                check(action == "Need " .. missing .. " more", "shortfall rounds up, never zero before affordability")
+            end
+        end
+    end
+    -- Exhaust every legal purchase subset on each ten-upgrade floor. The
+    -- compact bay has two clear slots; no reachable state needs a third row.
+    local legalStates = 0
+    for floor = 1, 4 do
+        local entries = {}
+        for _, button in ipairs(Config.TycoonButtons) do
+            if button.Floor == floor then table.insert(entries, button) end
+        end
+        for mask = 0, 2 ^ #entries - 1 do
+            local purchased = {}
+            for index, button in ipairs(entries) do
+                if bit32.band(mask, bit32.lshift(1, index - 1)) ~= 0 then purchased[button.Id] = true end
+            end
+            local legal = true
+            for _, button in ipairs(entries) do
+                if purchased[button.Id] and button.Prerequisite and not purchased[button.Prerequisite] then legal = false end
+            end
+            if legal then
+                legalStates += 1
+                local available = 0
+                for _, button in ipairs(entries) do
+                    if not purchased[button.Id] and (not button.Prerequisite or purchased[button.Prerequisite]) then available += 1 end
+                end
+                check(available <= 2, "available purchases fit the front bay without entering the machinery area")
+            end
+        end
+    end
+    check(legalStates > 40, "branching purchase states were exercised")
+    check(context.Terminal({Ram=0, Coins=0}, false) == "UPLOAD DATA\nBackpack empty", "empty terminal status")
+    check(context.Terminal({Ram=64, Coins=Config.MaxCoins}, true) == "UPLOAD PAUSED\nSpend BitCash first", "cash cap blocks misleading progress")
+    check(string.find(context.Terminal({Ram=64, Coins=0}, true), "remaining", 1, true) ~= nil, "upload reports remaining data")
+    check(string.find(context.Terminal({Ram=64, Coins=0}, false), "ready", 1, true) ~= nil, "idle terminal reports carried data")
+    print("[HTC TYCOON VISUAL] PURE PASS " .. assertions .. " assertions; " .. legalStates .. " legal purchase states")
+    return
+end
+
+check(game:GetService("RunService"):IsStudio(), "Studio-only geometry diagnostic")
+check(game:GetService("RunService"):IsServer(), "server context required")
+local Players = game:GetService("Players")
+local Server = game:GetService("ServerScriptService")
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("1_GameConfig"))
+local Data = require(Server:WaitForChild("4_DataAndFactionManager"))
+local Tycoon = require(Server:WaitForChild("5_TycoonEngine"))
+local player = Players:GetPlayers()[1]
+check(player ~= nil, "a real Studio player must be present")
+local profile = Data.Get(player)
+check(profile and profile.Faction and Tycoon.GetPlot(player), "select a faction before running")
+local saved = {
+    Rebirths = profile.Rebirths,
+    Coins = profile.Coins,
+    Ram = profile.Ram,
+    Purchases = profile.Purchases,
+}
+local function inspect(rebirths, saturated)
+    profile.Rebirths = rebirths
+    profile.Coins = 0
+    profile.Ram = 0
+    profile.Purchases = {}
+    if saturated then
+        for _, button in ipairs(Config.TycoonButtons) do
+            if Config.Floors[button.Floor].RequiredRebirths <= rebirths then
+                profile.Purchases[button.Id] = true
+            end
+        end
+    end
+    Tycoon.Rebuild(player)
+    local plot = Tycoon.GetPlot(player)
+    local structure = plot:FindFirstChild("Tycoon")
+    local origin = plot:GetAttribute("Origin")
+    local count = Config.GetFloorCount(rebirths)
+    local liftCount = count == 4 and 5 or count
+    check(plot:GetAttribute("FloorCount") == count, "floor access threshold preserved")
+    check(structure.SafeZoneShield.Transparency == 1, "no translucent shell layered over the glass")
+    check(structure.OwnerLaserDoor.CanCollide and structure.OwnerLaserDoor.CollisionGroup == "HTC_Door" .. plot:GetAttribute("Id"), "owner door collision preserved")
+    check(Tycoon.IsSafe(origin.Position), "safe-zone gameplay volume preserved")
+    local anchor = plot:FindFirstChild("UploadTerminal")
+    check(anchor and anchor.Transparency == 1 and not anchor.CanCollide and not anchor.CanQuery, "upload anchor cannot draw a second deck")
+    check(structure.UploadStation:FindFirstChild("UploadScreen", true):FindFirstChild("Display", true) ~= nil, "upload status uses the model screen")
+    local upCount = 0
+    for _, descendant in ipairs(structure:GetDescendants()) do
+        if descendant:IsA("BillboardGui") then
+            check(descendant.Name == "PurchaseLabel" or descendant.Name == "PassiveIncome", "no competing lift/floor/entry billboards")
+            check(descendant.Size.X.Offset == 0 and descendant.Size.Y.Offset == 0 and descendant.Size.X.Scale <= 8, "billboards scale with physical distance")
+            check(descendant.MaxDistance <= 42 and not descendant.AlwaysOnTop, "nearby labels respect depth and range")
+            check(descendant:GetAttribute("HTCManagedLabel") == true, "billboards participate in screen clutter arbitration")
+        elseif descendant:IsA("ProximityPrompt") then
+            check(descendant.Exclusivity == Enum.ProximityPromptExclusivity.OneGlobally, "at most one tycoon prompt is shown")
+            if descendant.Name == "LiftUp" then upCount += 1 end
+        elseif descendant.Name == "BeltStripe" or descendant.Name == "FloorTrace" or descendant.Name == "AisleMark" then
+            local localPosition = origin:PointToObjectSpace(descendant.Position)
+            local bottom = localPosition.Y - descendant.Size.Y / 2
+            local supportTop = descendant.Name == "BeltStripe" and 2.3 or math.floor(localPosition.Y / 24) * 24 + 1
+            check(bottom >= supportTop + 0.10, "surface trim has a real noncoplanar gap")
+            check(not descendant.CanCollide and not descendant.CanQuery, "visual trim cannot affect transport or ray tests")
+        end
+    end
+    check(upCount == liftCount - 1, "one up control per unlocked destination")
+    for floor = 1, liftCount do
+        local panel = structure:FindFirstChild("LiftPanel" .. floor)
+        check(panel ~= nil, "lift panel exists on every accessible level")
+        local screens = 0
+        for _, child in ipairs(panel:GetChildren()) do
+            if child:IsA("SurfaceGui") then screens += 1 end
+        end
+        check(screens == 1 and panel.LiftLabel:IsA("SurfaceGui"), "exactly one physical lift dashboard")
+        check(not structure:FindFirstChild("NextFloor", true), "no second next-floor overlay")
+    end
+    for _, pad in ipairs(structure.PurchaseButtons:GetChildren()) do
+        local p = origin:PointToObjectSpace(pad.Position)
+        check(p.X + pad.Size.X / 2 < -8 and p.Z + pad.Size.Z / 2 < -28, "purchase pads keep the doorway and machinery aisles clear")
+        check(pad:GetAttribute("Affordable") == false, "zero-coins construction bay reports shortfall")
+        check(string.find(pad.PurchaseLabel.Display.Text, "Need", 1, true) ~= nil, "shortfall is written, not only colored")
+    end
+    if saturated then
+        local conveyor = structure.BuiltUpgrades:FindFirstChild("belt")
+        check(conveyor and structure.FunctionalConveyor.CanCollide, "physical transport deck remains present")
+        for _, part in ipairs(conveyor:GetDescendants()) do
+            if part:IsA("BasePart") and (part.Name == "Belt" or part.Name == "BeltSlat" or part.Name == "Roller") then
+                check(part.Transparency == 1 and not part.CanCollide, "decorative conveyor deck cannot duplicate the transport deck")
+            end
+        end
+    end
+end
+local ok, problem = xpcall(function()
+    for _, rebirths in ipairs({0, 1, 3, 5}) do
+        inspect(rebirths, false)
+        inspect(rebirths, true)
+    end
+end, debug.traceback)
+for key, value in pairs(saved) do profile[key] = value end
+Tycoon.Rebuild(player)
+Data.Touch(player)
+if not ok then error(problem) end
+print("[HTC TYCOON VISUAL] STUDIO PASS " .. assertions .. " assertions; floors 0/1/3/5; original profile restored")
+
+end
+
+do
+-- Inject as a temporary Script in ServerScriptService during Studio Play.
+-- Pre-create a disabled LocalScript child named QTEDriver from the embedded block.
+-- Never include this diagnostic Script or its child in the published place.
+-- Prompt API reference: https://create.roblox.com/docs/reference/engine/classes/ProximityPrompt
+--[====[QTE_LOCAL_SOURCE
+assert(game:GetService("RunService"):IsStudio(), "Studio diagnostic driver only")
+assert(game:GetService("RunService"):IsClient(), "Driver requires the real client")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+local folder = ReplicatedStorage:WaitForChild(script:GetAttribute("ControlFolder"), 15)
+assert(folder, "Diagnostic control folder did not replicate")
+local control = folder:WaitForChild("Control", 10)
+local remotes = ReplicatedStorage:WaitForChild("HTCRemotes")
+local testId = nil
+local solve = false
+local activeSession = nil
+local answered = {}
+local connections = {}
+local virtual = game:GetService("UserInputService"):CreateVirtualInput()
+local function closeMenu()
+    if not player:GetAttribute("HTCMenuOpen") then return end
+    local close
+    for _, item in ipairs(player.PlayerGui.HackTheCityUI:GetDescendants()) do
+        if item:IsA("TextButton") and item.Text == "X" and item.Visible then close = item break end
+    end
+    assert(close, "Visible menu close button")
+    local center = close.AbsolutePosition + close.AbsoluteSize / 2
+    local inset = game:GetService("GuiService"):GetGuiInset()
+    for _, point in ipairs({center + inset, center}) do
+        virtual:SendMousePosition(point)
+        virtual:SendMouseButton(point, Enum.UserInputType.MouseButton1, true)
+        task.wait(.08)
+        virtual:SendMouseButton(point, Enum.UserInputType.MouseButton1, false)
+        task.wait(.3)
+        if not player:GetAttribute("HTCMenuOpen") then return end
+    end
+    error("Menu failed to close through its actual button")
+end
+connections[#connections + 1] = remotes.QTE.OnClientEvent:Connect(function(packet)
+    if not solve or type(packet) ~= "table" then return end
+    if packet.Type == "Start" or packet.Type == "Target" then
+        activeSession = packet.Session
+        local identity = packet.Session .. ":" .. tostring(packet.Step)
+        if answered[identity] then return end
+        answered[identity] = true
+        local issuedTest = testId
+        control:FireServer({Type="TargetSeen", TestId=issuedTest, Step=packet.Step})
+        task.delay(0.25, function()
+            if not script.Parent or not solve or testId ~= issuedTest or activeSession ~= packet.Session then return end
+            remotes.QTEInput:FireServer({Session=packet.Session, Step=packet.Step, Key=packet.Key})
+            control:FireServer({Type="ReplySent", TestId=issuedTest, Step=packet.Step})
+        end)
+    elseif packet.Type == "End" and packet.Session == activeSession then
+        control:FireServer({Type="End", TestId=testId, Success=packet.Success, Message=packet.Message})
+        activeSession = nil
+        solve = false
+    end
+end)
+connections[#connections + 1] = control.OnClientEvent:Connect(function(command)
+    if type(command) ~= "table" then return end
+    if command.Type == "Stop" then
+        solve = false
+        activeSession = nil
+        return
+    end
+    if command.Type ~= "Prompt" then return end
+    testId = command.TestId
+    solve = command.Solve == true
+    activeSession = nil
+    table.clear(answered)
+    task.spawn(function()
+        local ok, problem = pcall(function()
+            local prompt = command.Prompt
+            assert(typeof(prompt) == "Instance" and prompt:IsA("ProximityPrompt"), "Replicated prompt missing")
+            task.wait(0.45)
+            closeMenu()
+            local character = player.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            local part = prompt.Parent
+            assert(root and part:IsA("BasePart"), "Prompt/character not ready")
+            assert((root.Position - part.Position).Magnitude <= prompt.MaxActivationDistance, "Client is outside prompt range")
+            assert(prompt.Enabled, "Prompt is disabled before activation")
+            prompt:InputHoldBegin()
+            task.wait(prompt.HoldDuration + 0.15)
+            prompt:InputHoldEnd()
+            control:FireServer({Type="PromptHeld", TestId=testId})
+        end)
+        if not ok then
+            control:FireServer({Type="DriverError", TestId=testId, Message=tostring(problem)})
+        end
+    end)
+end)
+script.Destroying:Connect(function()
+    solve = false
+    for _, connection in ipairs(connections) do connection:Disconnect() end
+end)
+control:FireServer({Type="Ready"})
+QTE_LOCAL_SOURCE]====]
+
+local RunService = game:GetService("RunService")
+assert(RunService:IsStudio() and RunService:IsServer(), "Studio SERVER diagnostics only")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local HttpService = game:GetService("HttpService")
+local D = require(ServerScriptService["4_DataAndFactionManager"])
+local T = require(ServerScriptService["5_TycoonEngine"])
+local C = require(ServerScriptService["6_CityHackingAndPvP"])
+local cfg = require(ReplicatedStorage["1_GameConfig"])
+local player = Players:GetPlayers()[1]
+assert(player and D.Get(player), "Loaded test player required")
+assert(player:GetAttribute("SaveStatus") == "Studio session only", "Refusing to modify a persistent profile")
+local world = workspace:WaitForChild("HackTheCity")
+assert(world:GetAttribute("Ready"), "World generation must finish before advanced tests")
+
+local checks = 0
+local controlFolder
+local controlConnection
+local driver
+local control
+local ready = false
+local driverResults = {}
+
+local function check(value, message)
+    checks += 1
+    assert(value, "[HTC TEST] " .. message)
+end
+
+local function log(message)
+    print("[HTC TEST] " .. message)
+end
+
+local function waitUntil(predicate, seconds, message)
+    local deadline = os.clock() + seconds
+    repeat
+        if predicate() then return end
+        task.wait(0.05)
+    until os.clock() >= deadline
+    check(false, message .. " (timed out after " .. seconds .. "s)")
+end
+
+local function root()
+    local character = player.Character
+    local part = character and character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    check(part and humanoid and humanoid.Health > 0, "Living test character required")
+    return part
+end
+
+local function near(part)
+    local destination = part.Position + part.CFrame.LookVector * 4 + Vector3.new(0, 1, 0)
+    root().AssemblyLinearVelocity = Vector3.zero
+    player.Character:PivotTo(CFrame.lookAt(destination, part.Position))
+    task.wait(0.2)
+    check((root().Position - part.Position).Magnitude < 12, "Test fixture moved into interaction range")
+end
+
+local function findPortal(source, destination)
+    for _, portal in ipairs(world.Portals:GetChildren()) do
+        if portal:GetAttribute("WorldId") == source and portal:GetAttribute("Destination") == destination then
+            return portal
+        end
+    end
+    error("Missing portal " .. source .. " -> " .. destination)
+end
+
+local function travel(destination)
+    local portal = findPortal(D.Get(player).World, destination)
+    near(portal.PrimaryPart)
+    task.wait(1.05)
+    local ok, message = C.Teleport(player, destination)
+    check(ok, message)
+    check(D.Get(player).World == destination, "Portal updated the profile district")
+    local spawn = world:FindFirstChild("WorldSpawn" .. destination)
+    check(spawn and (root().Position - spawn.Position).Magnitude < 10, "Portal placed the character at the actual destination")
+    log("Portal traversed into world " .. destination)
+end
+
+local function assertFloors(rebirths)
+    local plot = T.GetPlot(player)
+    local expected = cfg.GetFloorCount(rebirths)
+    check(plot and plot:GetAttribute("FloorCount") == expected, "Correct replicated floor count at rebirth " .. rebirths)
+    local base = plot:FindFirstChild("Tycoon")
+    check(base ~= nil, "Rebuilt base exists")
+    for floor = 1, 4 do
+        check((base:FindFirstChild("Floor" .. floor) ~= nil) == (floor <= expected), "Actual floor " .. floor .. " geometry at rebirth " .. rebirths)
+    end
+    for floor = 1, expected do
+        check(base:FindFirstChild("Lift" .. floor) ~= nil, "Unlocked floor " .. floor .. " has lift access")
+    end
+    if expected == 4 then
+        check(base:FindFirstChild("Lift5") ~= nil, "Fourth floor unlocks rooftop lift")
+    end
+    check(T.IsSafe(player), "Rebirth placed the player in a protected base")
+    log("Rebirth " .. rebirths .. " rebuilt " .. expected .. " real floor(s)")
+end
+
+local function setupDriver()
+    local template = script:FindFirstChild("QTEDriver")
+    check(template and template:IsA("LocalScript"), "Injection requires the embedded QTEDriver child")
+    controlFolder = Instance.new("Folder")
+    controlFolder.Name = "HTCStudioAdvanced_" .. HttpService:GenerateGUID(false)
+    controlFolder.Parent = ReplicatedStorage
+    control = Instance.new("RemoteEvent")
+    control.Name = "Control"
+    control.Parent = controlFolder
+    controlConnection = control.OnServerEvent:Connect(function(sender, report)
+        if sender ~= player or type(report) ~= "table" then return end
+        if report.Type == "Ready" then ready = true return end
+        local result = driverResults[report.TestId]
+        if not result then return end
+        if report.Type == "TargetSeen" then result.Targets += 1 end
+        if report.Type == "ReplySent" then result.Replies += 1 end
+        if report.Type == "PromptHeld" then result.PromptHeld = true end
+        if report.Type == "DriverError" then result.Error = report.Message end
+        if report.Type == "End" then
+            result.Ended = true
+            result.Success = report.Success
+            result.Message = report.Message
+        end
+    end)
+    driver = template:Clone()
+    driver.Name = "HTCStudioQTETest"
+    driver:SetAttribute("ControlFolder", controlFolder.Name)
+    driver.Disabled = true
+    driver.Parent = player:WaitForChild("PlayerGui")
+    driver.Disabled = false
+    waitUntil(function() return ready end, 12, "Real client diagnostic driver initialized")
+    log("Real client QTE driver ready")
+end
+
+local function runCapture(testId, faction, initialState, desiredState)
+    local profile = D.Get(player)
+    if profile.Faction == faction then
+        check(D.SetFaction(player, faction == "Offensive" and "Defensive" or "Offensive", true), "Prepare a genuine reset")
+    end
+    check(D.SetFaction(player, faction, true), "Reset into capture test faction")
+    profile = D.Get(player)
+    profile.Backpack = 3
+    profile.Ram = 0
+    D.Touch(player)
+    local target
+    for _, candidate in ipairs(world.Hackables:GetChildren()) do
+        local prompt = candidate:FindFirstChild("HackPrompt", true)
+        if candidate:GetAttribute("WorldId") == 1 and candidate:GetAttribute("ObjectType") == "ATM"
+            and prompt and prompt.Enabled and not candidate:GetAttribute("LockedByUserId")
+            and (candidate:GetAttribute("CooldownUntil") or 0) <= workspace:GetServerTimeNow() then
+            target = candidate
+            break
+        end
+    end
+    check(target ~= nil, "Available world-one ATM for real prompt capture")
+    -- This is an explicit Studio fixture for the opposing-faction interception bonus.
+    target:SetAttribute("State", initialState)
+    local prompt = target:FindFirstChild("HackPrompt", true)
+    near(prompt.Parent)
+    local expected = math.floor(cfg.Objects.ATM.Reward * cfg.GetDataMultiplier(profile) * cfg.Worlds[1].Multiplier * 1.5)
+    local beforeHacks = profile.TotalHacks
+    driverResults[testId] = {Targets=0, Replies=0, Ended=false}
+    control:FireClient(player, {Type="Prompt", TestId=testId, Prompt=prompt, Solve=true})
+    waitUntil(function()
+        local result = driverResults[testId]
+        return result.Error ~= nil or result.Ended or D.Get(player).TotalHacks > beforeHacks
+    end, 18, "Real client completed " .. faction .. " QTE")
+    local result = driverResults[testId]
+    check(not result.Error, result.Error or "Client prompt driver has no errors")
+    waitUntil(function() return result.Ended end, 3, "Server End packet reached client")
+    check(result.Success == true, result.Message or "QTE server reported success")
+    check(result.Targets >= cfg.GetQTESteps(profile, "ATM"), "Client received the server-selected target sequence")
+    check(result.Replies >= cfg.GetQTESteps(profile, "ATM"), "Client sent timed replies through QTEInput")
+    check(profile.TotalHacks == beforeHacks + 1, "Server recorded exactly one completed hack")
+    check(profile.Ram == expected, "Server awarded the exact x1.5 interception amount")
+    check(target:GetAttribute("State") == desiredState, "Real prompt captured point as " .. desiredState)
+    check(target:GetAttribute("LockedByUserId") == nil, "QTE completion released the point lock")
+    check(player:GetAttribute("Hacking") == false, "QTE completion cleared Hacking")
+    log(faction .. " real client QTE captured " .. desiredState .. " and awarded " .. expected .. " MB (x1.5)")
+end
+
+local function run()
+    C.Cleanup(player)
+    local profile = D.Get(player)
+    if profile.Faction == "Offensive" then
+        check(D.SetFaction(player, "Defensive", true), "Prepare Defensive baseline")
+    elseif not profile.Faction then
+        check(D.SetFaction(player, "Defensive", false), "Prepare initial faction")
+    end
+    profile = D.Get(player)
+    check(profile.Rebirths == 0 and next(profile.Purchases) == nil, "Run advanced diagnostics after the smoke test's fresh reset")
+    check(T.TeleportHome(player, true), "Start at own base")
+    assertFloors(0)
+    D.AddRam(player, cfg.GetCapacity(profile))
+    local fullRam = profile.Ram
+    local homeOk = T.TeleportHome(player)
+    check(not homeOk and profile.Ram == fullRam, "Full RAM rejects Home without discarding data")
+    D.RemoveRam(player, profile.Ram)
+    log("Full-RAM Home rejection preserved backpack data")
+    near(findPortal(1, 2).PrimaryPart)
+    check(not C.Teleport(player, 2), "World two portal remains locked at zero rebirths")
+    check(T.TeleportHome(player, true), "Return to floor test base")
+    for rebirths = 1, 5 do
+        D.AddCoins(player, cfg.GetRebirthCost(D.Get(player).Rebirths))
+        local previousRevision = D.Get(player).SessionRevision
+        local reborn, message = D.Rebirth(player)
+        check(reborn, message)
+        profile = D.Get(player)
+        check(profile.Rebirths == rebirths and profile.SessionRevision > previousRevision, "Rebirth updates count and revision")
+        check(profile.Coins == cfg.StartingCoins and profile.Ram == 0 and next(profile.Purchases) == nil, "Rebirth resets cash, RAM and tycoon purchases")
+        assertFloors(rebirths)
+        if rebirths == 1 then
+            D.AddCoins(player, cfg.GetTycoonButton("rack21").Cost)
+            check(T.Purchase(player, "rack21"), "Floor-two purchase actually unlocked")
+            check(not T.Purchase(player, "quantum31"), "Floor three still locked at one rebirth")
+        elseif rebirths == 2 then
+            check(not C.Teleport(player, 2), "Unlocked world still requires standing near its portal")
+            travel(2)
+            near(findPortal(2, 3).PrimaryPart)
+            check(not C.Teleport(player, 3), "World three remains locked at two rebirths")
+            local upload
+            for _, candidate in ipairs(world:GetDescendants()) do
+                if candidate:IsA("BasePart") and candidate:GetAttribute("PublicUpload") == true then upload = candidate break end
+            end
+            check(upload ~= nil, "World two rapid upload was bound to its actual model")
+            near(upload)
+            D.AddRam(player, 64)
+            local coinsBefore = profile.Coins
+            local started = os.clock()
+            check(T.UploadAt(player, upload, 3), "Public rapid upload started")
+            task.wait(0.35)
+            check(profile.Ram > 0 and profile.Ram < 64, "Rapid upload transfers over time")
+            waitUntil(function() return profile.Ram <= 0.000001 end, 4, "Rapid upload drained 64 MB")
+            check(math.abs(profile.Coins - coinsBefore - 64) < 0.001, "Rapid upload conserves RAM-to-cash conversion")
+            check(os.clock() - started < 4.5, "Three-times upload finishes faster than base dial-up")
+            log("World two rapid upload banked 64 MB in " .. string.format("%.2f", os.clock() - started) .. "s")
+            travel(1)
+        elseif rebirths == 3 then
+            D.AddCoins(player, cfg.GetTycoonButton("quantum31").Cost)
+            check(T.Purchase(player, "quantum31"), "Floor-three purchase actually unlocked")
+            check(not T.Purchase(player, "sat41"), "Floor four remains locked at three rebirths")
+        elseif rebirths == 5 then
+            D.AddCoins(player, cfg.GetTycoonButton("sat41").Cost)
+            check(T.Purchase(player, "sat41"), "Fourth-floor satellite purchase actually unlocked")
+            local plot = T.GetPlot(player)
+            local satellite = plot.Tycoon.BuiltUpgrades:FindFirstChild("sat41")
+            local origin = plot:GetAttribute("Origin")
+            check(satellite and origin:PointToObjectSpace(satellite:GetPivot().Position).Y > 95, "Satellite was built on the rooftop")
+            travel(3)
+            travel(1)
+        end
+    end
+    profile = D.Get(player)
+    table.clear(profile.OwnedDrones)
+    table.clear(profile.EquippedDrones)
+    for index = 1, 200 do
+        table.insert(profile.OwnedDrones, {Uid="studio-cap-" .. index, Id=cfg.Drones[1].Id})
+    end
+    D.AddCoins(player, cfg.Capsules[1].Cost)
+    D.Touch(player)
+    local capsule = world.Capsules:FindFirstChild("Capsule1")
+    check(capsule ~= nil, "Downtown capsule exists")
+    near(capsule.PrimaryPart)
+    local capCoins = profile.Coins
+    local capOk, capMessage = C.RollCapsule(player, 1)
+    check(not capOk and string.find(capMessage, "200", 1, true), "Capsule inventory cap rejected a 201st drone")
+    check(#profile.OwnedDrones == 200 and profile.Coins == capCoins, "Inventory rejection did not charge coins or alter inventory")
+    log("Capsule 200-drone inventory limit rejected without charging")
+    setupDriver()
+    runCapture("defensive_capture", "Defensive", "HACKED", "PROTECTED")
+    runCapture("offensive_capture", "Offensive", "PROTECTED", "HACKED")
+end
+
+local function restoreStarter()
+    if control and control.Parent then control:FireClient(player, {Type="Stop"}) end
+    C.Cleanup(player)
+    if driver then driver:Destroy() end
+    if controlConnection then controlConnection:Disconnect() end
+    if controlFolder then controlFolder:Destroy() end
+    if D.Get(player).Faction == "Offensive" then
+        check(D.SetFaction(player, "Defensive", true), "Final reset preparation")
+    end
+    check(D.SetFaction(player, "Offensive", true), "Final Offensive reset")
+    check(T.TeleportHome(player, true), "Final starter placement")
+    local profile = D.Get(player)
+    check(profile.Faction == "Offensive" and profile.Coins == cfg.StartingCoins and profile.Ram == 0, "Final fresh Offensive currency and RAM")
+    check(profile.Rebirths == 0 and profile.World == 1 and next(profile.Purchases) == nil, "Final fresh Offensive base and rebirths")
+    check(profile.Internet == 1 and profile.Gadget == 1 and profile.Backpack == 1, "Final starter upgrade tiers")
+    check(#profile.OwnedDrones == 0 and #profile.EquippedDrones == 0, "Final empty starter drone inventory")
+    check(T.GetPlot(player):GetAttribute("FloorCount") == 1, "Final one-floor starter base")
+    log("Restored clean Offensive starter profile and removed temporary client/control instances")
+end
+
+local ok, failure = xpcall(run, debug.traceback)
+local restored, restoreFailure = xpcall(restoreStarter, debug.traceback)
+if not restored then error("[HTC TEST] ADVANCED RESTORE FAILED: " .. tostring(restoreFailure)) end
+if not ok then error("[HTC TEST] ADVANCED FAILED after " .. checks .. " checks: " .. tostring(failure)) end
+log("PASS advanced engine checks: " .. checks .. " assertions; floors, portals, rapid upload, inventory limit, Home gate, real-client QTE and x1.5 captures")
+
+end
+
+end, debug.traceback)
+completed = true
+print("[HTC CLI TEST RESULT]", success, failure)
+game:GetService("StudioTestService"):EndTest({Success=success, Error=failure})
+]========]
+
+do local driver=Instance.new("LocalScript");driver.Name=[========[QTEDriver]========];driver.Disabled=true;driver.Source=[========[assert(game:GetService("RunService"):IsStudio(), "Studio diagnostic driver only")
+assert(game:GetService("RunService"):IsClient(), "Driver requires the real client")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+local folder = ReplicatedStorage:WaitForChild(script:GetAttribute("ControlFolder"), 15)
+assert(folder, "Diagnostic control folder did not replicate")
+local control = folder:WaitForChild("Control", 10)
+local remotes = ReplicatedStorage:WaitForChild("HTCRemotes")
+local testId = nil
+local solve = false
+local activeSession = nil
+local answered = {}
+local connections = {}
+local virtual = game:GetService("UserInputService"):CreateVirtualInput()
+local function closeMenu()
+    if not player:GetAttribute("HTCMenuOpen") then return end
+    local close
+    for _, item in ipairs(player.PlayerGui.HackTheCityUI:GetDescendants()) do
+        if item:IsA("TextButton") and item.Text == "X" and item.Visible then close = item break end
+    end
+    assert(close, "Visible menu close button")
+    local center = close.AbsolutePosition + close.AbsoluteSize / 2
+    local inset = game:GetService("GuiService"):GetGuiInset()
+    for _, point in ipairs({center + inset, center}) do
+        virtual:SendMousePosition(point)
+        virtual:SendMouseButton(point, Enum.UserInputType.MouseButton1, true)
+        task.wait(.08)
+        virtual:SendMouseButton(point, Enum.UserInputType.MouseButton1, false)
+        task.wait(.3)
+        if not player:GetAttribute("HTCMenuOpen") then return end
+    end
+    error("Menu failed to close through its actual button")
+end
+connections[#connections + 1] = remotes.QTE.OnClientEvent:Connect(function(packet)
+    if not solve or type(packet) ~= "table" then return end
+    if packet.Type == "Start" or packet.Type == "Target" then
+        activeSession = packet.Session
+        local identity = packet.Session .. ":" .. tostring(packet.Step)
+        if answered[identity] then return end
+        answered[identity] = true
+        local issuedTest = testId
+        control:FireServer({Type="TargetSeen", TestId=issuedTest, Step=packet.Step})
+        task.delay(0.25, function()
+            if not script.Parent or not solve or testId ~= issuedTest or activeSession ~= packet.Session then return end
+            remotes.QTEInput:FireServer({Session=packet.Session, Step=packet.Step, Key=packet.Key})
+            control:FireServer({Type="ReplySent", TestId=issuedTest, Step=packet.Step})
+        end)
+    elseif packet.Type == "End" and packet.Session == activeSession then
+        control:FireServer({Type="End", TestId=testId, Success=packet.Success, Message=packet.Message})
+        activeSession = nil
+        solve = false
+    end
+end)
+connections[#connections + 1] = control.OnClientEvent:Connect(function(command)
+    if type(command) ~= "table" then return end
+    if command.Type == "Stop" then
+        solve = false
+        activeSession = nil
+        return
+    end
+    if command.Type ~= "Prompt" then return end
+    testId = command.TestId
+    solve = command.Solve == true
+    activeSession = nil
+    table.clear(answered)
+    task.spawn(function()
+        local ok, problem = pcall(function()
+            local prompt = command.Prompt
+            assert(typeof(prompt) == "Instance" and prompt:IsA("ProximityPrompt"), "Replicated prompt missing")
+            task.wait(0.45)
+            closeMenu()
+            local character = player.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            local part = prompt.Parent
+            assert(root and part:IsA("BasePart"), "Prompt/character not ready")
+            assert((root.Position - part.Position).Magnitude <= prompt.MaxActivationDistance, "Client is outside prompt range")
+            assert(prompt.Enabled, "Prompt is disabled before activation")
+            prompt:InputHoldBegin()
+            task.wait(prompt.HoldDuration + 0.15)
+            prompt:InputHoldEnd()
+            control:FireServer({Type="PromptHeld", TestId=testId})
+        end)
+        if not ok then
+            control:FireServer({Type="DriverError", TestId=testId, Message=tostring(problem)})
+        end
+    end)
+end)
+script.Destroying:Connect(function()
+    solve = false
+    for _, connection in ipairs(connections) do connection:Disconnect() end
+end)
+control:FireServer({Type="Ready"})]========];driver.Parent=fixture end
+fixture.Parent=game.ServerScriptService
+fixture.Disabled=false
+local service=game:GetService("StudioTestService")
+local result=service:ExecutePlayModeAsync("HTC-suite")
+print("[HTC CLI DISPATCH]",result)
+-- Studio 0.743 may return nil during the Edit->Play transition. The server's
+-- explicit TEST RESULT in the Studio log is the result, never this dispatch.
+if result ~= nil then
+    assert(type(result)=="table" and result.Success==true, "Diagnostic failed")
+    fixture:Destroy()
+end
+
+[HTC CLI DISPATCH] nil
+[HackTheCity] Three islands ready: 122 hackable points, 38 buildings, 6 plots.
+[HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+[HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Package

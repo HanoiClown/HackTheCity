@@ -1,0 +1,8 @@
+2026-10-16T10:10:58.052Z Real cloud UI confirmed Low Detail ON.
+2026-10-16T10:11:36.013Z Both production UI toggles confirmed ON before full application exit.
+2026-10-16T10:11:44.420Z Roblox app closed; player window absent.
+2026-10-16T10:14:20.664Z PASS rejoin 1: both settings ON without touching either toggle after fresh app launch.
+2026-10-16T10:14:42.327Z Changed only Low Detail OFF; Reduced Motion stayed ON; full facade details restored.
+2026-10-16T10:14:43.118Z Closed Roblox for mixed-value rejoin.
+2026-10-16T10:19:38.038Z PASS: after complete app exit, fresh process launch and rejoin, production Settings showed Low Detail OFF and Reduced Motion ON before either switch was touched.
+2026-10-16T10:20:18.200Z Cleanup: restored original Low Detail OFF and Reduced Motion OFF through production settings buttons; server-acknowledged labels observed.

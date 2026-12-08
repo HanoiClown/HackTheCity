@@ -1,0 +1,72 @@
+{
+  "format": "Roblox XML v4",
+  "sources": [
+    {
+      "file": "1_GameConfig.lua",
+      "class": "ModuleScript",
+      "parent": "ReplicatedStorage",
+      "lines": 980,
+      "sha256": "65b15b9ea65d5217b00655af38dbc205fe3a69d60b31233a6056217f52402606"
+    },
+    {
+      "file": "2_ProceduralModels.lua",
+      "class": "ModuleScript",
+      "parent": "ReplicatedStorage",
+      "lines": 1239,
+      "sha256": "c73a818a5235039013a8b0f09888cfa056da6c4d7cca06f8d5d3d107a9cd548e"
+    },
+    {
+      "file": "3_WorldBuilder.lua",
+      "class": "Script",
+      "parent": "ServerScriptService",
+      "lines": 1236,
+      "sha256": "b0332f73dcd03a0d2c112ce8d0a48a3f3bff56ffb02d88b4cdd175d762544a06"
+    },
+    {
+      "file": "4_DataAndFactionManager.lua",
+      "class": "ModuleScript",
+      "parent": "ServerScriptService",
+      "lines": 1121,
+      "sha256": "12ccb51b562ebfb1a8253c4a97e4faab85bcc54e560c3971e9a9795c3a98c595"
+    },
+    {
+      "file": "5_TycoonEngine.lua",
+      "class": "ModuleScript",
+      "parent": "ServerScriptService",
+      "lines": 1509,
+      "sha256": "5258c2addc066db34b15dcb7ade6532059b85f63ca0db2a1bda225e80ef64a31"
+    },
+    {
+      "file": "6_CityHackingAndPvP.lua",
+      "class": "ModuleScript",
+      "parent": "ServerScriptService",
+      "lines": 2632,
+      "sha256": "7a6a47d66d1f49421a0d5c0957d29230e00dbe6d249433ea4d036a36ca3731ba"
+    },
+    {
+      "file": "7_GameServer.lua",
+      "class": "Script",
+      "parent": "ServerScriptService",
+      "lines": 817,
+      "sha256": "f7f1011f5eb35fcdf5708b16c46f3f0358f30a413d5e04be7d2b747862dfcfec"
+    },
+    {
+      "file": "8_ClientUIAndQTE.lua",
+      "class": "LocalScript",
+      "parent": "StarterPlayerScripts",
+      "lines": 2949,
+      "sha256": "4d9e0fe93b57ee17fd2470e1e4bea9c7ddc26f61198d6a03c49189403a59ec80"
+    },
+    {
+      "file": "9_ClientVFXAndAnimations.lua",
+      "class": "LocalScript",
+      "parent": "StarterPlayerScripts",
+      "lines": 2294,
+      "sha256": "e78e015c6bb77d2daf0d6853692c4afe3982caa1a79715b8f856551fcc053575"
+    }
+  ],
+  "output": "HackTheCity_Codex.rbxlx",
+  "build_id": "full-release-v3.0-20261208",
+  "bytes": 776005,
+  "sha256": "7b845bdcbdf8318b779108b56e2263a42ecd15afa39c2e3220c5cd42a3bd489f"
+}

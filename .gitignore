@@ -1,0 +1,16 @@
+# Sibling / legacy directories never part of this repository
+HackTheCity_Project/
+backups/
+
+# Build / test scratch artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.lock
+tools/*.zip
+tests/*.rbxlx
+tests/generated_*.luau
+tests/run_*_cli.luau
+tests/publish_private_release.luau
+tests/update_private_*.luau
+tests/evidence/v3-studio-network-block.log

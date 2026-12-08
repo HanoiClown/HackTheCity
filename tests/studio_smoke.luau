@@ -1,0 +1,67 @@
+-- Run in the SERVER Command Bar during Play. Uses only the temporary Studio profile.
+assert(game:GetService("RunService"):IsStudio(), "Studio diagnostics only")
+local S=game:GetService("ServerScriptService")
+local D=require(S["4_DataAndFactionManager"])
+local T=require(S["5_TycoonEngine"])
+local C=require(S["6_CityHackingAndPvP"])
+local cfg=require(game.ReplicatedStorage["1_GameConfig"])
+local p=game.Players:GetPlayers()[1]
+assert(p and D.Get(p),"Loaded test player required")
+local world=workspace.HackTheCity
+assert(world:GetAttribute("Ready"),"World ready")
+assert(#world.Plots:GetChildren()==6,"Six plots")
+assert(#world.Hackables:GetChildren()>=100,"Detailed city targets")
+assert(#world.Capsules:GetChildren()==3,"Three capsules")
+assert(#world.Portals:GetChildren()==6,"Six portals")
+if not D.Get(p).Faction then assert(D.SetFaction(p,"Offensive",false)) end
+assert(T.TeleportHome(p,true))
+assert(T.IsSafe(p),"Home is safe")
+assert(T.Purchase(p,"belt"))
+assert(T.Purchase(p,"dropper1"))
+local before=D.Get(p).Coins
+task.wait(11)
+assert(D.Get(p).Coins>before,"Physical cubes reached collector and paid")
+print("[HTC TEST] Physical conveyor paid "..(D.Get(p).Coins-before).." BitCash")
+D.AddCoins(p,2000)
+assert(T.Purchase(p,"dropper2"))
+assert(T.Purchase(p,"upgrade1"))
+local upgradedBefore=D.Get(p).Coins
+task.wait(10)
+assert(D.Get(p).Coins>upgradedBefore,"Upgrader does not block the conveyor")
+assert(T.Purchase(p,"server1"))
+assert(T.GetIncome(p)>=12,"Passive rack income")
+assert(not T.Purchase(p,"rack21"),"Locked floor rejected")
+D.AddRam(p,64)
+assert(not T.TeleportHome(p),"Carried RAM cannot home teleport")
+local plot=T.GetPlot(p)
+local terminal=plot:FindFirstChild("UploadTerminal",true)
+assert(terminal,"Upload terminal exists")
+if not terminal:IsA("BasePart") then terminal=terminal.PrimaryPart end
+p.Character:PivotTo(terminal.CFrame+CFrame.new(0,4,0).Position)
+assert(T.Upload(p))
+task.wait(7)
+assert(D.Get(p).Ram==0,"Timed upload drains backpack")
+D.AddCoins(p,100000)
+assert(C.BuyUpgrade(p,"Backpack",2))
+assert(C.BuyUpgrade(p,"Internet",2))
+assert(C.BuyUpgrade(p,"Gadget",2))
+assert(not C.Teleport(p,2),"Locked world rejected")
+local capsule=world.Capsules:GetChildren()[1]
+for _, candidate in ipairs(world.Capsules:GetChildren()) do
+    if candidate:GetAttribute("CapsuleId")==1 then capsule=candidate end
+end
+p.Character:PivotTo(capsule.PrimaryPart.CFrame+CFrame.new(0,0,-5).Position)
+local rolled,message,result=C.RollCapsule(p,1)
+assert(rolled,message)
+assert(result and #D.Get(p).OwnedDrones==1,"Capsule grants one owned drone")
+assert(C.EquipBest(p))
+assert(#D.Get(p).EquippedDrones==1,"Equip best uses owned inventory")
+local oldRevision=D.Get(p).SessionRevision
+assert(D.SetFaction(p,"Defensive",true))
+local profile=D.Get(p)
+assert(profile.Rebirths==0 and profile.Coins==150 and profile.Ram==0,"Reset currency/rebirth/RAM")
+assert(profile.Internet==1 and profile.Gadget==1 and profile.Backpack==1,"Reset tiers")
+assert(#profile.OwnedDrones==0 and #profile.EquippedDrones==0,"Reset drone inventory")
+assert(next(profile.Purchases)==nil and profile.SessionRevision>oldRevision,"Reset base and invalidate sessions")
+assert(T.GetPlot(p):GetAttribute("Faction")=="Defensive","Base rebuilt blue")
+print("[HTC TEST] PASS server smoke: world, conveyor, upgrade, passive income, upload, shops, capsule, equip, hard reset")

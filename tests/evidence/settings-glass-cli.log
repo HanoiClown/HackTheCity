@@ -1,0 +1,432 @@
+> assert(game:GetService("RunService"):IsStudio())
+local fixture=Instance.new("Script")
+fixture.Name="HTCCLIDiagnostic"
+fixture.Disabled=true
+fixture.Source=[========[
+local completed = false
+task.delay(180, function()
+    if not completed then game:GetService("StudioTestService"):EndTest({Success=false, Error="Diagnostic deadline"}) end
+end)
+local success, failure = xpcall(function(...)
+
+assert(game:GetService("RunService"):IsStudio())
+local deadline = os.clock() + 60
+local players = game:GetService("Players")
+repeat task.wait(0.2) until (#players:GetPlayers() >= 1 and workspace:GetAttribute("HTCServerReady")) or os.clock() > deadline
+local data = require(game.ServerScriptService["4_DataAndFactionManager"])
+repeat
+    local ready = #players:GetPlayers() >= 1
+    for _, player in ipairs(players:GetPlayers()) do
+        ready = ready and data.Get(player) ~= nil and player.Character ~= nil and player.Character:FindFirstChild("HumanoidRootPart") ~= nil
+    end
+    if ready then break end
+    task.wait(0.2)
+until os.clock() > deadline
+task.wait(2)
+
+do
+-- Actual client/server integration. Separate temporary Studio diagnostic only.
+--[====[SETTINGS_LOCAL_SOURCE
+assert(game:GetService("RunService"):IsStudio())
+local player=game.Players.LocalPlayer
+local remotes=game.ReplicatedStorage:WaitForChild("HTCRemotes")
+local control=game.ReplicatedStorage:WaitForChild("HTCSettingsDiagnostic").Control
+local virtual=game:GetService("UserInputService"):CreateVirtualInput()
+local checks=0
+local function check(value,message) assert(value,message); checks+=1 end
+local function waitFor(predicate,message)
+    local deadline=os.clock()+12
+    repeat if predicate() then return end task.wait(.1) until os.clock()>deadline
+    error(message)
+end
+local function click(button,predicate)
+    check(button and button:IsA("TextButton"),"Production button exists")
+    local center=button.AbsolutePosition+button.AbsoluteSize/2
+    local inset=game:GetService("GuiService"):GetGuiInset()
+    for _,position in ipairs({center+inset,center}) do
+        virtual:SendMousePosition(position)
+        virtual:SendMouseButton(position,Enum.UserInputType.MouseButton1,true)
+        task.wait(.08)
+        virtual:SendMouseButton(position,Enum.UserInputType.MouseButton1,false)
+        local deadline=os.clock()+2
+        repeat if predicate() then return end task.wait(.1) until os.clock()>deadline
+    end
+    error("Production button did not reach expected state: "..button.Name)
+end
+local ok,problem=xpcall(function()
+    waitFor(function() return player:GetAttribute("HTCSettingsReady") end,"Initial settings ready")
+    check(player:GetAttribute("HTCVisualQuality")=="Full" and player:GetAttribute("HTCReducedMotion")==false,"Legacy defaults apply")
+    local first=remotes.Action:InvokeServer("UpdateSettings",{LowDetail=true,ReducedMotion=false})
+    check(first.Ok and first.Result.Settings.LowDetail and first.Result.Settings.ReducedMotion==false,"Pre-faction update accepted")
+    local revision=first.Result.SettingsRevision
+    waitFor(function() return player:GetAttribute("HTCVisualQuality")=="Lite" end,"Authoritative state applies Lite")
+    local invalid=remotes.Action:InvokeServer("UpdateSettings",{LowDetail="bad",Coins=999999})
+    check(not invalid.Ok,"Malformed setting payload rejected")
+    local state=remotes.Action:InvokeServer("GetState").State
+    check(state.SettingsRevision==revision and state.Settings.LowDetail and state.Coins==150,"Invalid patch leaves settings and progress intact")
+    local chosen=remotes.Action:InvokeServer("ChooseFaction",{Faction="Offensive"})
+    check(chosen.Ok,"Faction selected")
+    task.wait(.6)
+    local gui=player.PlayerGui.HackTheCityUI
+    if player:GetAttribute("HTCMenuOpen") then
+        local close
+        for _,item in ipairs(gui:GetDescendants()) do if item:IsA("TextButton") and item.Text=="X" then close=item break end end
+        click(close,function() return not player:GetAttribute("HTCMenuOpen") end)
+    end
+    click(gui:FindFirstChild("NextObjective",true),function() return player:GetAttribute("HTCMenuOpen") end)
+    local settings
+    for _,item in ipairs(gui:GetDescendants()) do if item:IsA("TextButton") and item.Text=="SETTINGS" then settings=item break end end
+    click(settings,function() return gui:FindFirstChild("LowDetailToggle",true)~=nil end)
+    local low=gui:FindFirstChild("LowDetailToggle",true)
+    click(low,function() return player:GetAttribute("HTCVisualQuality")=="Full" end)
+    task.wait(.3)
+    local motion=gui:FindFirstChild("ReducedMotionToggle",true)
+    local body=gui:FindFirstChild("MenuContent",true)
+    body.CanvasPosition=Vector2.new(0, math.max(0,motion.AbsolutePosition.Y-body.AbsolutePosition.Y+body.CanvasPosition.Y-body.AbsoluteSize.Y/2))
+    task.wait(.2)
+    click(motion,function() return player:GetAttribute("HTCReducedMotion")==true end)
+    task.wait(.5)
+    state=remotes.Action:InvokeServer("GetState").State
+    check(state.Settings.LowDetail==false and state.Settings.ReducedMotion==true,"Real UI changes reach server profile")
+    check(state.SettingsRevision==revision+2,"Each real toggle advances one revision")
+    check(not gui:FindFirstChild("LowDetailSuggestion",true).Visible,"Explicit full choice suppresses recommendation")
+    print("[HTC SETTINGS CLIENT] PASS",checks,"checks; real settings buttons and authoritative attributes")
+end,debug.traceback)
+control:FireServer({Success=ok,Error=problem,Checks=checks})
+SETTINGS_LOCAL_SOURCE]====]
+
+assert(game:GetService("RunService"):IsStudio())
+local Data=require(game.ServerScriptService["4_DataAndFactionManager"])
+local Tycoon=require(game.ServerScriptService["5_TycoonEngine"])
+local player=game.Players:GetPlayers()[1]
+assert(Data.Get(player).Faction==nil,"Fresh Studio profile required")
+local folder=Instance.new("Folder")
+folder.Name="HTCSettingsDiagnostic"
+folder.Parent=game.ReplicatedStorage
+local control=Instance.new("RemoteEvent")
+control.Name="Control"
+control.Parent=folder
+local result
+local connection=control.OnServerEvent:Connect(function(sender,packet) if sender==player then result=packet end end)
+local driver=script.SettingsDriver:Clone()
+driver.Parent=player.PlayerGui
+driver.Enabled=true
+local deadline=os.clock()+75
+repeat task.wait(.1) until result or os.clock()>deadline
+assert(result and result.Success,tostring(result and result.Error or "Client settings deadline"))
+local profile=Data.Get(player)
+assert(profile.Settings.LowDetail==false and profile.Settings.ReducedMotion==true)
+assert(player:GetAttribute("HTCVisualQuality")==nil and player:GetAttribute("HTCReducedMotion")==nil,"Visual attributes stay local")
+assert(Data.SetFaction(player,"Defensive",true))
+profile=Data.Get(player)
+assert(profile.Settings.LowDetail==false and profile.Settings.ReducedMotion==true,"Hard faction reset retains settings")
+profile.Rebirths=3
+Data.Touch(player)
+Tycoon.Rebuild(player)
+task.wait(.5)
+connection:Disconnect()
+driver:Destroy()
+folder:Destroy()
+print("[HTC SETTINGS] PASS",result.Checks,"client checks, server isolation, faction reset retention")
+
+end
+
+do
+-- Studio-only inspection of actual generated tycoons. Run after choosing a
+-- faction in the production visual-session fixture. No profile/world mutation.
+assert(game:GetService("RunService"):IsStudio(), "Glass-label check is Studio-only")
+local world = workspace:FindFirstChild("HackTheCity")
+assert(world and world:GetAttribute("Ready"), "Build the production world first")
+local assertions, testedPlots, checkedPanes, checkedScreens = 0, 0, 0, 0
+local function check(condition, message)
+    assert(condition, "[HTC GLASS LABEL] " .. message)
+    assertions += 1
+end
+local function close(a, b)
+    return math.abs(a - b) < 0.001
+end
+local paneNames = {SideGlass = true, RearGlass = true, FrontGlass = true, OwnerLaserDoor = true}
+local screenFaces = {
+    FloorLabel = Enum.NormalId.Front, DoorLabel = Enum.NormalId.Front,
+    IncomeCounter = Enum.NormalId.Front, EntryMark = Enum.NormalId.Top,
+    LiftLabel = Enum.NormalId.Left, GroundMark = Enum.NormalId.Left,
+    CollectorLabel = Enum.NormalId.Front,
+}
+
+-- An include filter isolates this tycoon from adjacent city props. The ray
+-- inspects real Roblox collision geometry; only authored see-through panes
+-- may be removed from the query. Solid slabs/supports always remain blockers.
+local function trace(structure, startPoint, endPoint)
+    local candidates = {}
+    for _, item in ipairs(structure:GetDescendants()) do
+        if item:IsA("BasePart") and item.CanQuery then
+            table.insert(candidates, item)
+        end
+    end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Include
+    params.IgnoreWater = true
+    local panes = 0
+    for _ = 1, 12 do
+        params.FilterDescendantsInstances = candidates
+        local hit = workspace:Raycast(startPoint, endPoint - startPoint, params)
+        if not hit then return nil, panes end
+        local item = hit.Instance
+        if item:GetAttribute("HTCLabelTransparent") ~= true or item.Transparency < 0.5 then
+            return item, panes
+        end
+        check(item.Material == Enum.Material.SmoothPlastic and paneNames[item.Name], "only non-refractive authored panes permit label rays")
+        panes += 1
+        local index = table.find(candidates, item)
+        check(index ~= nil, "ray skip removes only its actual hit")
+        table.remove(candidates, index)
+    end
+    error("[HTC GLASS LABEL] Unexpected transparent layer count")
+end
+
+for _, plot in ipairs(world.Plots:GetChildren()) do
+    local structure = plot:FindFirstChild("Tycoon")
+    local panel = structure and structure:FindFirstChild("IncomePanel")
+    if structure and panel then
+        testedPlots += 1
+        local origin = plot:GetAttribute("Origin")
+        local floorCount = plot:GetAttribute("FloorCount")
+        local paneCount = 0
+        check(typeof(origin) == "CFrame" and type(floorCount) == "number", "plot origin and floor count are available")
+        for _, item in ipairs(structure:GetDescendants()) do
+            if item:IsA("BasePart") then
+                local isPane = paneNames[item.Name] == true
+                if isPane then
+                    paneCount += 1
+                    checkedPanes += 1
+                    check(item.Material == Enum.Material.SmoothPlastic, "base glazing does not use the refractive Glass pass")
+                    check(close(item.Reflectance, 0.025), "base glazing retains a restrained surface highlight")
+                    check(item:GetAttribute("HTCLabelTransparent") == true, "base glazing explicitly opts into label-ray transparency")
+                    check(item.CanCollide and item.CanQuery, "visible glazing preserves physical walls and query geometry")
+                    local expected = item.Name == "OwnerLaserDoor" and 0.9 or 0.72
+                    if item.Name == "FrontGlass" then
+                        expected = item.Parent.Name == "Floor1" and 0.68 or 0.74
+                    end
+                    check(close(item.Transparency, expected), "authored glass transparency is preserved")
+                else
+                    check(item:GetAttribute("HTCLabelTransparent") == nil, "solid geometry and decorative volumes cannot opt out of label occlusion")
+                end
+            elseif item:IsA("SurfaceGui") and screenFaces[item.Name] then
+                checkedScreens += 1
+                check(not item.AlwaysOnTop, "physical panel text remains depth tested")
+                check(item.Face == screenFaces[item.Name], "physical panel uses the authored front/left/top face")
+                check(item.MaxDistance > 0 and item.MaxDistance <= 85, "physical screens have bounded reading distance")
+                check(item.Parent:IsA("BasePart") and item.Parent.Transparency == 0, "critical panel has an opaque physical carrier")
+                check(item:GetAttribute("HTCGlassReadable") == nil, "material fix requires no screen overlay")
+            elseif item:IsA("BillboardGui") then
+                check(not item.AlwaysOnTop and item.MaxDistance <= 42, "nearby labels preserve ordinary solid-wall occlusion")
+                check(item:GetAttribute("HTCManagedLabel") == true, "nearby labels remain in clutter arbitration")
+            end
+        end
+        check(paneCount == floorCount * 4 + 2, "all windows and exactly one owner door use readable glazing")
+        local door = structure.OwnerLaserDoor
+        check(door.CollisionGroup == "HTC_Door" .. plot:GetAttribute("Id"), "owner-only door collision group is preserved")
+        check(door:GetAttribute("OwnerUserId") == plot:GetAttribute("OwnerUserId"), "owner door identity is preserved")
+        check(panel.IncomeCounter.Display.Text:find("PASSIVE INCOME", 1, true) ~= nil, "the reported income panel contains its live text")
+
+        local face = panel.CFrame:PointToWorldSpace(Vector3.new(0, 0, -panel.Size.Z / 2))
+        local frontCamera = origin:PointToWorldSpace(Vector3.new(29, 4.8, -60))
+        local sideCamera = origin:PointToWorldSpace(Vector3.new(60, 4.8, -32))
+        local frontBlocker, frontPanes = trace(structure, frontCamera, face)
+        local sideBlocker, sidePanes = trace(structure, sideCamera, face)
+        check(not frontBlocker and frontPanes >= 1, "outside front view reaches the income screen through glazing")
+        check(not sideBlocker and sidePanes >= 1, "outside side view reaches the income screen through glazing")
+        check((frontCamera - face):Dot(panel.CFrame.LookVector) > 0, "outside front camera views the actual screen face")
+        local behind = panel.CFrame:PointToWorldSpace(Vector3.new(0, 0, 10))
+        check((behind - face):Dot(panel.CFrame.LookVector) < 0, "opposite camera is behind the physical face")
+
+        local above = origin:PointToWorldSpace(Vector3.new(29, 30, -32))
+        local floorBlocker = trace(structure, above, face)
+        check(floorBlocker and (floorBlocker.Name == "FloorSlab" or floorBlocker.Name == "Roof"), "upper-level view is blocked by a solid floor or roof")
+        print("[HTC GLASS LABEL] plot", plot.Name, "floors", floorCount, "panes", paneCount, "front/side/floor rays PASS")
+    end
+end
+check(testedPlots > 0, "choose a faction to create a real tycoon before running this test")
+check(checkedScreens >= 4, "critical physical panels were inspected")
+print("[HTC GLASS LABEL] PASS", testedPlots, "plots", checkedPanes, "panes", checkedScreens, "screens", assertions, "assertions")
+
+end
+
+end, debug.traceback)
+completed = true
+print("[HTC CLI TEST RESULT]", success, failure)
+game:GetService("StudioTestService"):EndTest({Success=success, Error=failure})
+]========]
+
+do local driver=Instance.new("LocalScript");driver.Name=[========[SettingsDriver]========];driver.Disabled=true;driver.Source=[========[assert(game:GetService("RunService"):IsStudio())
+local player=game.Players.LocalPlayer
+local remotes=game.ReplicatedStorage:WaitForChild("HTCRemotes")
+local control=game.ReplicatedStorage:WaitForChild("HTCSettingsDiagnostic").Control
+local virtual=game:GetService("UserInputService"):CreateVirtualInput()
+local checks=0
+local function check(value,message) assert(value,message); checks+=1 end
+local function waitFor(predicate,message)
+    local deadline=os.clock()+12
+    repeat if predicate() then return end task.wait(.1) until os.clock()>deadline
+    error(message)
+end
+local function click(button,predicate)
+    check(button and button:IsA("TextButton"),"Production button exists")
+    local center=button.AbsolutePosition+button.AbsoluteSize/2
+    local inset=game:GetService("GuiService"):GetGuiInset()
+    for _,position in ipairs({center+inset,center}) do
+        virtual:SendMousePosition(position)
+        virtual:SendMouseButton(position,Enum.UserInputType.MouseButton1,true)
+        task.wait(.08)
+        virtual:SendMouseButton(position,Enum.UserInputType.MouseButton1,false)
+        local deadline=os.clock()+2
+        repeat if predicate() then return end task.wait(.1) until os.clock()>deadline
+    end
+    error("Production button did not reach expected state: "..button.Name)
+end
+local ok,problem=xpcall(function()
+    waitFor(function() return player:GetAttribute("HTCSettingsReady") end,"Initial settings ready")
+    check(player:GetAttribute("HTCVisualQuality")=="Full" and player:GetAttribute("HTCReducedMotion")==false,"Legacy defaults apply")
+    local first=remotes.Action:InvokeServer("UpdateSettings",{LowDetail=true,ReducedMotion=false})
+    check(first.Ok and first.Result.Settings.LowDetail and first.Result.Settings.ReducedMotion==false,"Pre-faction update accepted")
+    local revision=first.Result.SettingsRevision
+    waitFor(function() return player:GetAttribute("HTCVisualQuality")=="Lite" end,"Authoritative state applies Lite")
+    local invalid=remotes.Action:InvokeServer("UpdateSettings",{LowDetail="bad",Coins=999999})
+    check(not invalid.Ok,"Malformed setting payload rejected")
+    local state=remotes.Action:InvokeServer("GetState").State
+    check(state.SettingsRevision==revision and state.Settings.LowDetail and state.Coins==150,"Invalid patch leaves settings and progress intact")
+    local chosen=remotes.Action:InvokeServer("ChooseFaction",{Faction="Offensive"})
+    check(chosen.Ok,"Faction selected")
+    task.wait(.6)
+    local gui=player.PlayerGui.HackTheCityUI
+    if player:GetAttribute("HTCMenuOpen") then
+        local close
+        for _,item in ipairs(gui:GetDescendants()) do if item:IsA("TextButton") and item.Text=="X" then close=item break end end
+        click(close,function() return not player:GetAttribute("HTCMenuOpen") end)
+    end
+    click(gui:FindFirstChild("NextObjective",true),function() return player:GetAttribute("HTCMenuOpen") end)
+    local settings
+    for _,item in ipairs(gui:GetDescendants()) do if item:IsA("TextButton") and item.Text=="SETTINGS" then settings=item break end end
+    click(settings,function() return gui:FindFirstChild("LowDetailToggle",true)~=nil end)
+    local low=gui:FindFirstChild("LowDetailToggle",true)
+    click(low,function() return player:GetAttribute("HTCVisualQuality")=="Full" end)
+    task.wait(.3)
+    local motion=gui:FindFirstChild("ReducedMotionToggle",true)
+    local body=gui:FindFirstChild("MenuContent",true)
+    body.CanvasPosition=Vector2.new(0, math.max(0,motion.AbsolutePosition.Y-body.AbsolutePosition.Y+body.CanvasPosition.Y-body.AbsoluteSize.Y/2))
+    task.wait(.2)
+    click(motion,function() return player:GetAttribute("HTCReducedMotion")==true end)
+    task.wait(.5)
+    state=remotes.Action:InvokeServer("GetState").State
+    check(state.Settings.LowDetail==false and state.Settings.ReducedMotion==true,"Real UI changes reach server profile")
+    check(state.SettingsRevision==revision+2,"Each real toggle advances one revision")
+    check(not gui:FindFirstChild("LowDetailSuggestion",true).Visible,"Explicit full choice suppresses recommendation")
+    print("[HTC SETTINGS CLIENT] PASS",checks,"checks; real settings buttons and authoritative attributes")
+end,debug.traceback)
+control:FireServer({Success=ok,Error=problem,Checks=checks})]========];driver.Parent=fixture end
+fixture.Parent=game.ServerScriptService
+fixture.Disabled=false
+local service=game:GetService("StudioTestService")
+local result=service:ExecutePlayModeAsync("HTC-settings")
+print("[HTC CLI DISPATCH]",result)
+-- Studio 0.743 may return nil during the Edit->Play transition. The server's
+-- explicit TEST RESULT in the Studio log is the result, never this dispatch.
+if result ~= nil then
+    assert(type(result)=="table" and result.Success==true, "Diagnostic failed")
+    fixture:Destroy()
+end
+
+[HTC CLI DISPATCH] nil
+[HackTheCity] Three islands ready: 122 hackable points, 38 buildings, 6 plots.
+[HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+[HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[HTC SETTINGS CLIENT] PASS 13 checks; real settings buttons and authoritative attributes
+[HTC SETTINGS] PASS 13 client checks, server isolation, faction reset retention
+[HTC GLASS LABEL] plot Plot1 floors 3 panes 14 front/side/floor rays PASS
+[HTC GLASS LABEL] PASS 1 plots 14 panes 11 screens 283 assertions
+[HTC CLI TEST RESULT] 

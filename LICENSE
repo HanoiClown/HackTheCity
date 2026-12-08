@@ -1,0 +1,29 @@
+PROPRIETARY LICENSE - ALL RIGHTS RESERVED
+
+Copyright (c) 2026 HanoiClown. All rights reserved.
+
+This repository, including all Luau source files, Python build and verification
+tools, procedural 3D models, UI definitions, configuration tables, documentation,
+and Roblox place files (including HackTheCity_Codex.rbxlx), is the exclusive
+proprietary property of HanoiClown ("the Author").
+
+NO LICENSE IS GRANTED. Without the prior express written permission of the
+Author, you may NOT:
+
+1. Copy, clone, duplicate, download for reuse, or redistribute any part of the
+   source code, scripts, assets, or .rbxlx place files.
+2. Publish, upload, re-upload, host, or operate any Roblox experience, place,
+   universe, or game derived in whole or in part from this codebase or place
+   file.
+3. Modify, adapt, decompile, reverse engineer, translate, or create derivative
+   works based on this codebase or game design.
+4. Sublicense, sell, rent, lease, monetize, or transfer any portion of this
+   software or game to any third party.
+5. Use this codebase or game files to train, fine-tune, or evaluate external
+   models or automated code generation systems.
+
+Any unauthorized copying, publication, or reproduction on GitHub, Roblox, or any
+other platform constitutes copyright infringement and will be subject to DMCA
+takedown notices and legal enforcement to the fullest extent permitted by law.
+
+For licensing inquiries, contact the Author directly via GitHub (HanoiClown).

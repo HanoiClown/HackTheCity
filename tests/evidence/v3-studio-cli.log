@@ -1,0 +1,39 @@
+﻿=== 0.749.0.7491426_20261208T142700Z_Studio_8F58C_last.log ===
+2026-12-08T14:27:33.858Z,33.858150,5aa4,6,Info [FLog::CreatorOutput] [HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+2026-12-08T14:27:33.886Z,33.886330,5aa4,6,Info [FLog::CreatorOutput] [HTC] READY (full-release-v3.0-20261208): 3 worlds, 6 plots, 40 tycoon upgrades, 24 drones.
+2026-12-08T14:27:48.407Z,48.407051,22ec,6,Info [FLog::CreatorOutput] [V3 SERVER PROMPT TRIGGERED] Player1 Workspace.HackTheCity.Hackables.W1_ATM_011.Interaction.HackPrompt
+2026-12-08T14:27:58.709Z,58.709637,0374,6,Info [FLog::CreatorOutput] [HTC V3] PASS 46 assertions
+2026-12-08T14:27:58.709Z,58.709637,0374,6,Info [FLog::CreatorOutput] [HTC CLI TEST RESULT] true nil
+2026-12-08T14:27:58.709Z,58.709637,404c,6,Info [FLog::StudioTestService] Sending test result to 10096
+2026-12-08T14:27:58.841Z,58.841221,2d0c,6,Warning [FLog::CloseDataModel] Drain: waiting on BindToClose in ServerScriptService.7_GameServer
+2026-12-08T14:27:58.841Z,58.841221,2d0c,6,Warning [FLog::CloseDataModel] Drain: completed BindToClose in ServerScriptService.7_GameServer
+2026-12-08T14:27:59.221Z,59.221104,3138,6 [FLog::CloseDataModel] Clearing ServerScriptService -- 13 Instances
+=== 0.749.0.7491426_20261208T142734Z_Studio_A0425_last.log ===
+2026-12-08T14:27:48.773Z,13.773405,4c2c,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Start 1 nil nil
+2026-12-08T14:27:49.103Z,14.103847,1004,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Progress nil nil nil
+2026-12-08T14:27:49.104Z,14.104839,1004,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Target 2 nil nil
+2026-12-08T14:27:49.438Z,14.438517,4c2c,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Progress nil nil nil
+2026-12-08T14:27:49.438Z,14.438517,4c2c,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Target 3 nil nil
+2026-12-08T14:27:49.736Z,14.736360,4c2c,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Progress nil nil nil
+2026-12-08T14:27:49.738Z,14.738355,4c2c,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Target 4 nil nil
+2026-12-08T14:27:50.054Z,15.054243,1004,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Progress nil nil nil
+2026-12-08T14:27:50.055Z,15.055244,1004,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Target 5 nil nil
+2026-12-08T14:27:50.337Z,15.337194,4f6c,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 Progress nil nil nil
+2026-12-08T14:27:50.338Z,15.338190,4f6c,6,Info [FLog::CreatorOutput] [V3 CLIENT QTE] Player1 End nil true +16 MB
+2026-12-08T14:27:50.404Z,15.404872,1004,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player1 success:+16 MB
+2026-12-08T14:27:51.189Z,16.189768,4f6c,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player1 success:Upload complete: +229 BitCash (2.30x).
+2026-12-08T14:27:52.355Z,17.355042,1004,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player1 error:EMP Dome disrupted your attack!
+2026-12-08T14:27:52.654Z,17.654522,1004,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player1 info:Arena: equal gear. First to five hits wins!
+2026-12-08T14:27:52.871Z,17.871872,4c2c,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player1 info:Arena ended: a participant left or respawned.
+2026-12-08T14:27:54.289Z,19.289762,1004,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player1 error:Laser Grid triggered! -5s heist timer (Alarm 1)
+2026-12-08T14:27:54.388Z,19.388540,4c2c,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player1 info:Heist cancelled: a crew member left or respawned.
+2026-12-08T14:27:59.474Z,24.474070,4c2c,6 [FLog::CloseDataModel] Clearing ServerScriptService -- 1 Instances
+=== 0.749.0.7491426_20261208T142733Z_Studio_C8F42_last.log ===
+2026-12-08T14:27:51.649Z,17.650000,56e0,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player2 error:DDoS Surge! Slowed and upload speed halved for 3s.
+2026-12-08T14:27:52.349Z,18.349766,5488,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player2 success:EMP Dome blocked 50% of incoming RAM steal!
+2026-12-08T14:27:52.406Z,18.406891,2dec,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player2 error:EMP HIT! 35 MB transferred. Stunned for 2.5s.
+2026-12-08T14:27:52.670Z,18.670589,26a4,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player2 info:Arena: equal gear. First to five hits wins!
+2026-12-08T14:27:52.881Z,18.881918,26a4,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player2 info:Arena ended: a participant left or respawned.
+2026-12-08T14:27:54.300Z,20.300074,56e0,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player2 error:Laser Grid triggered! -5s heist timer (Alarm 1)
+2026-12-08T14:27:54.400Z,20.400848,55f4,6,Info [FLog::CreatorOutput] [V3 CLIENT NOTIFY] Player2 info:Heist cancelled: a crew member left or respawned.
+2026-12-08T14:27:59.464Z,25.464319,26a4,6 [FLog::CloseDataModel] Clearing ServerScriptService -- 1 Instances

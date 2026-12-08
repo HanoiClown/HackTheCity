@@ -1,0 +1,283 @@
+> -- Temporary StudioCLI fixture. Injects into the open place in memory only.
+-- Run with --runScriptFile after opening the generated production artifact.
+-- Do not save/publish the injected fixture. All profile mutations require an
+-- explicitly session-only Studio profile. Play stays open for visual review.
+local clientSource = [========[
+local RunService = game:GetService("RunService")
+assert(RunService:IsStudio() and RunService:IsClient(), "Visual session is Studio-client only")
+local player = game:GetService("Players").LocalPlayer
+local folder = game:GetService("ReplicatedStorage"):WaitForChild("HTCVisualSession", 120)
+assert(folder, "Visual session control folder did not replicate")
+local control = folder:WaitForChild("Control", 10)
+assert(control, "Visual session control event did not replicate")
+local virtual = game:GetService("UserInputService"):CreateVirtualInput()
+local firstReady = false
+
+local function closeActualMenu()
+    local gui = player:WaitForChild("PlayerGui"):WaitForChild("HackTheCityUI", 30)
+    assert(gui, "The production UI did not load")
+    local untilTime = os.clock() + 10
+    while player:GetAttribute("Faction") ~= "Offensive" and os.clock() < untilTime do task.wait(0.1) end
+    task.wait(0.5)
+    if player:GetAttribute("HTCMenuOpen") then
+        local close
+        for _, item in ipairs(gui:GetDescendants()) do
+            if item:IsA("TextButton") and item.Text == "X" and item.Visible then close = item break end
+        end
+        assert(close, "The production menu close button is unavailable")
+        local center = close.AbsolutePosition + close.AbsoluteSize / 2
+        local inset = game:GetService("GuiService"):GetGuiInset()
+        -- VirtualInput coordinates differ between Studio device-simulator modes.
+        -- Both attempts operate the same real close button; no UI state is faked.
+        for _, position in ipairs({center + inset, center}) do
+            virtual:SendMousePosition(position)
+            task.wait(0.04)
+            virtual:SendMouseButton(position, Enum.UserInputType.MouseButton1, true)
+            task.wait(0.08)
+            virtual:SendMouseButton(position, Enum.UserInputType.MouseButton1, false)
+            task.wait(0.35)
+            if not player:GetAttribute("HTCMenuOpen") then break end
+        end
+        assert(not player:GetAttribute("HTCMenuOpen"), "The real menu did not close through VirtualInput")
+    end
+    if not firstReady then
+        firstReady = true
+        print("[HTC VISUAL SESSION] READY")
+        control:FireServer("SceneReady")
+    end
+end
+
+local connection = control.OnClientEvent:Connect(function(command, first, second)
+    local ok, problem = xpcall(function()
+        if command == "Camera" then
+            assert(typeof(first) == "CFrame" and typeof(second) == "Vector3", "Camera expects CFrame and focus Vector3")
+            local camera = workspace.CurrentCamera
+            assert(camera, "Client camera unavailable")
+            camera.CameraType = Enum.CameraType.Scriptable
+            camera.FieldOfView = 62
+            camera.CFrame = first
+            camera.Focus = CFrame.new(second)
+        elseif command == "Quality" then
+            assert(first == "Full" or first == "Lite", "Quality expects Full or Lite")
+            player:SetAttribute("HTCVisualQuality", first)
+            print("[HTC VISUAL SESSION] QUALITY", first)
+        elseif command == "CloseMenu" then
+            closeActualMenu()
+        end
+    end, debug.traceback)
+    if not ok then
+        warn("[HTC VISUAL SESSION] CLIENT ERROR", problem)
+        control:FireServer("ClientError", tostring(problem))
+    end
+end)
+script.Destroying:Connect(function() connection:Disconnect() end)
+control:FireServer("DriverReady")
+]========]
+
+local serverSource = [========[
+local RunService = game:GetService("RunService")
+assert(RunService:IsStudio() and RunService:IsServer(), "Visual session is Studio-server only")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local started = os.clock()
+local sceneReady, setupFailure = false, nil
+local controlConnection, driver, folder
+
+-- No early EndTest: even failed setup leaves the session available for inspection.
+task.delay(1200, function()
+    print("[HTC VISUAL SESSION] DEADLINE", math.floor(os.clock() - started))
+    game:GetService("StudioTestService"):EndTest({Success = sceneReady and setupFailure == nil, Error = setupFailure})
+end)
+
+local function waitFor(predicate, seconds, message)
+    local deadline = os.clock() + seconds
+    repeat
+        local result = predicate()
+        if result then return result end
+        task.wait(0.1)
+    until os.clock() >= deadline
+    error("[HTC VISUAL SESSION] Timeout: " .. message)
+end
+
+local ok, problem = xpcall(function()
+    waitFor(function() return workspace:GetAttribute("HTCServerReady") end, 120, "production server ready")
+    local Data = require(game.ServerScriptService:WaitForChild("4_DataAndFactionManager"))
+    local Tycoon = require(game.ServerScriptService:WaitForChild("5_TycoonEngine"))
+    local Config = require(ReplicatedStorage:WaitForChild("1_GameConfig"))
+    local player = waitFor(function()
+        for _, candidate in ipairs(Players:GetPlayers()) do
+            if Data.Get(candidate) and candidate:GetAttribute("SaveStatus") == "Studio session only" and candidate.Character and candidate.Character:FindFirstChild("HumanoidRootPart") then return candidate end
+        end
+    end, 90, "loaded session-only Studio profile and avatar")
+    assert(player:GetAttribute("SaveStatus") == "Studio session only", "Refusing to modify a persistent or unknown profile")
+    local changed, message = Data.SetFaction(player, "Offensive", true)
+    assert(changed, message)
+    local profile = assert(Data.Get(player), "Session profile disappeared")
+    profile.Coins = 250000
+    profile.Ram = 0
+    profile.Rebirths = 3
+    profile.Internet, profile.Gadget, profile.Backpack = 2, 3, 3
+    profile.World = 1
+    profile.OwnedDrones = {
+        {Uid = "visual-common", Id = Config.Drones[1].Id},
+        {Uid = "visual-rare", Id = Config.Drones[9].Id},
+        {Uid = "visual-mythic", Id = Config.Drones[17].Id},
+    }
+    profile.EquippedDrones = {"visual-rare", "visual-mythic"}
+    profile.Purchases = {}
+    for index = 1, 8 do profile.Purchases[Config.TycoonButtons[index].Id] = true end
+    assert(Tycoon.AssignPlot(player), "No plot available for visual session")
+    Tycoon.Rebuild(player)
+    Data.Touch(player)
+
+    local world = workspace:WaitForChild("HackTheCity")
+    local cafes = {}
+    for _, model in ipairs(world:WaitForChild("Hackables"):GetChildren()) do
+        if model:IsA("Model") and model:GetAttribute("ObjectType") == "Cafe" and model:GetAttribute("WorldId") == 1 then table.insert(cafes, model) end
+    end
+    table.sort(cafes, function(a, b) return a.Name < b.Name end)
+    local cafe = assert(cafes[1], "Downtown cafe unavailable")
+    local basis = cafe:GetPivot()
+    local cameraPosition = basis:PointToWorldSpace(Vector3.new(17, 11, -34))
+    local focus = basis:PointToWorldSpace(Vector3.new(0, 5, -4))
+    local cameraFrame = CFrame.lookAt(cameraPosition, focus)
+    local avatarPosition = basis:PointToWorldSpace(Vector3.new(2, 4, -18))
+    local avatarFacing = basis:PointToWorldSpace(Vector3.new(2, 4, -4))
+    -- Allow the production faction/reset callback to finish its spawn travel.
+    task.wait(2)
+    local character = assert(player.Character, "Avatar removed during setup")
+    local root = assert(character:FindFirstChild("HumanoidRootPart"), "Avatar root missing")
+    character:PivotTo(CFrame.lookAt(avatarPosition, avatarFacing))
+    root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+
+    assert(not ReplicatedStorage:FindFirstChild("HTCVisualSession"), "Another visual fixture is active")
+    folder = Instance.new("Folder")
+    folder.Name = "HTCVisualSession"
+    folder:SetAttribute("TemporaryStudioFixture", true)
+    folder:SetAttribute("PlayerUserId", player.UserId)
+    folder:SetAttribute("CafeName", cafe.Name)
+    folder:SetAttribute("InitialCamera", cameraFrame)
+    folder:SetAttribute("InitialFocus", focus)
+    folder.Parent = ReplicatedStorage
+    local control = Instance.new("RemoteEvent")
+    control.Name = "Control"
+    control.Parent = folder
+    local driverReady = false
+    controlConnection = control.OnServerEvent:Connect(function(sender, command, detail)
+        if sender ~= player then return end
+        if command == "DriverReady" then driverReady = true
+        elseif command == "SceneReady" then
+            sceneReady = true
+            folder:SetAttribute("Ready", true)
+            print("[HTC VISUAL SESSION] READY", player.Name, cafe.Name, "20-minute review window")
+        elseif command == "ClientError" then
+            setupFailure = tostring(detail)
+            warn("[HTC VISUAL SESSION] CLIENT ERROR", setupFailure)
+        end
+    end)
+    driver = script:WaitForChild("VisualDriver"):Clone()
+    driver.Parent = player:WaitForChild("PlayerGui")
+    driver.Disabled = false
+    waitFor(function() return driverReady end, 45, "visual client driver")
+    control:FireClient(player, "Camera", cameraFrame, focus)
+    control:FireClient(player, "Quality", "Full")
+    control:FireClient(player, "CloseMenu")
+    waitFor(function() return sceneReady end, 30, "real UI ready and menu closed")
+    print("[HTC VISUAL SESSION] CONTROL", "ReplicatedStorage.HTCVisualSession.Control")
+end, debug.traceback)
+if not ok then
+    setupFailure = tostring(problem)
+    warn("[HTC VISUAL SESSION] SETUP ERROR", setupFailure)
+end
+
+script.Destroying:Connect(function()
+    if controlConnection then controlConnection:Disconnect() end
+    if driver then driver:Destroy() end
+    if folder then folder:Destroy() end
+end)
+]========]
+
+-- Standalone Luau CLI validation compiles both embedded sources without opening
+-- Studio or writing intermediate files. In Studio the injected setup runs below.
+if game == nil then
+    assert(loadstring(clientSource, "VisualDriver"))
+    assert(loadstring(serverSource, "HTCCLIVisualSession"))
+    print("[HTC VISUAL SESSION] SOURCE SYNTAX PASS")
+    return
+end
+
+assert(game:GetService("RunService"):IsStudio(), "Visual fixture can only be injected in Studio")
+assert(not game.ServerScriptService:FindFirstChild("HTCCLIVisualSession"), "Visual fixture already injected")
+local fixture = Instance.new("Script")
+fixture.Name = "HTCCLIVisualSession"
+fixture.Disabled = true
+fixture.Source = serverSource
+local driver = Instance.new("LocalScript")
+driver.Name = "VisualDriver"
+driver.Disabled = true
+driver.Source = clientSource
+driver.Parent = fixture
+fixture.Parent = game.ServerScriptService
+fixture.Disabled = false
+local result = game:GetService("StudioTestService"):ExecutePlayModeAsync("HTC-visual-session")
+print("[HTC VISUAL SESSION] DISPATCH", result)
+-- Some Studio versions return nil while Edit transitions to Play. The fixture's
+-- READY log is authoritative; it stays alive until the deadline or manual stop.
+if result ~= nil then fixture:Destroy() end
+
+[HTC VISUAL SESSION] DISPATCH nil
+[HackTheCity] Three islands ready: 122 hackable points, 38 buildings, 6 plots.
+[HTC] Studio session data enabled; published servers use persistent, session-locked saves.
+[HTC] READY — 3 worlds, 6 plots, 40 tycoon upgrades, 20 drones.
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ensure that the FoundationProvider is present in the component tree.
+CorePackages.Packages._Index.UIBlox.UIBlox.App.Style.AppStyleProvider:178 function AppStyleProvider
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberHooks.new:3196 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:209 function renderWithHooks
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:1577 function mountIndeterminateComponent
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberBeginWork.new:3485 function beginWork
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:255
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1977
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1953
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:1896
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:915
+CorePackages.Packages._Index.ReactReconciler.ReactReconciler.ReactFiberWorkLoop.new:860
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:320
+CorePackages.Packages._Index.Scheduler.Scheduler.Scheduler:268
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:260 function doWork
+CorePackages.Packages._Index.Scheduler.Scheduler.forks.SchedulerHostConfig.default:296 function performWorkUntilDeadline
+
+[Roblox][CorePackages.Packages._Index.UIBlox.UIBlox.Logger] [UIBlox - Warning] - FoundationProvider not found. Please ens
