@@ -54,8 +54,8 @@
       "file": "8_ClientUIAndQTE.lua",
       "class": "LocalScript",
       "parent": "StarterPlayerScripts",
-      "lines": 2949,
-      "sha256": "4d9e0fe93b57ee17fd2470e1e4bea9c7ddc26f61198d6a03c49189403a59ec80"
+      "lines": 2950,
+      "sha256": "322b5d90ad15f05a0259bb7b0c3b321cd0a05a3ddc89dd1cb96b1c759ed8fced"
     },
     {
       "file": "9_ClientVFXAndAnimations.lua",
@@ -67,6 +67,6 @@
   ],
   "output": "HackTheCity.rbxlx",
   "build_id": "full-release-v3.0-20261208",
-  "bytes": 776005,
-  "sha256": "7b845bdcbdf8318b779108b56e2263a42ecd15afa39c2e3220c5cd42a3bd489f"
+  "bytes": 776135,
+  "sha256": "db1f3013223a115f7823fd34064708f0534513ab5445e19c2732f049356a86a0"
 }

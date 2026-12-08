@@ -362,8 +362,9 @@ end
 local recommendation = make("CanvasGroup", {Name = "LowDetailSuggestion", Visible = false, BackgroundColor3 = palette.Ink, Size = UDim2.fromOffset(344, 158), Position = UDim2.new(0, 14, 1, -246), ZIndex = 12}, root)
 corner(recommendation, 14)
 stroke(recommendation, palette.Cyan, 1.5)
-label(recommendation, "Try Low Detail Mode?", 17, palette.White, {Position = UDim2.fromOffset(14, 9), Size = UDim2.new(1, -28, 0, 28)})
-label(recommendation, "Frame rate has stayed low.\nFewer visual details may help.", 13, palette.Muted, {Position = UDim2.fromOffset(14, 43), Size = UDim2.new(1, -28, 0, 49), TextWrapped = true})
+label(recommendation, "Try Low Detail Mode?", 17, palette.White, {Position = UDim2.fromOffset(14, 9), Size = UDim2.new(1, -28, 0, 28), TextScaled = true})
+local recBody = label(recommendation, "Frame rate has stayed low.\nFewer visual details may help.", 13, palette.Muted, {Position = UDim2.fromOffset(14, 41), Size = UDim2.new(1, -28, 0, 54), TextWrapped = true, TextScaled = true})
+make("UITextSizeConstraint", {MinTextSize = 8, MaxTextSize = 15}, recBody)
 button(recommendation, "ENABLE LOW DETAIL", palette.Cyan, function()
 	recommendationWanted = false
 	updateSettings("LowDetail", true, false)

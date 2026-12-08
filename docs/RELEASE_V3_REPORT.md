@@ -1,8 +1,8 @@
 # Hack the City: Full Release v3.0 Report
 
 - **BuildId:** `full-release-v3.0-20261208`
-- **Place File:** `HackTheCity.rbxlx` (`776,005` bytes, 9 production scripts, XML roundtrip verified)
-- **SHA-256:** `7b845bdcbdf8318b779108b56e2263a42ecd15afa39c2e3220c5cd42a3bd489f`
+- **Place File:** `HackTheCity.rbxlx` (`776,135` bytes, 9 production scripts, XML roundtrip verified)
+- **SHA-256:** `db1f3013223a115f7823fd34064708f0534513ab5445e19c2732f049356a86a0`
 - **Target Roblox Experience:** `UniverseId = 10771111819`, `PlaceId = 112385740887778`
 - **License:** Proprietary All Rights Reserved ([LICENSE](../LICENSE))
 
@@ -17,7 +17,7 @@
 | `src/5_TycoonEngine.lua` | ServerScriptService | ModuleScript | 1,509 | analyze=0, warnings=0, compile=0 |
 | `src/6_CityHackingAndPvP.lua` | ServerScriptService | ModuleScript | 2,632 | analyze=0, warnings=0, compile=0 |
 | `src/7_GameServer.lua` | ServerScriptService | Script | 817 | analyze=0, warnings=0, compile=0 |
-| `src/8_ClientUIAndQTE.lua` | StarterPlayerScripts | LocalScript | 2,949 | analyze=0, warnings=0, compile=0 |
+| `src/8_ClientUIAndQTE.lua` | StarterPlayerScripts | LocalScript | 2,950 | analyze=0, warnings=0, compile=0 |
 | `src/9_ClientVFXAndAnimations.lua` | StarterPlayerScripts | LocalScript | 2,294 | analyze=0, warnings=0, compile=0 |
 
 All geometry, models, UI, animations, and effects are generated in code with zero external asset IDs beyond built-in `rbxasset://sounds/...` audio files. No scripts from `tests/` are embedded in `HackTheCity.rbxlx`.
